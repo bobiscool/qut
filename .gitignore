@@ -1,0 +1,8 @@
+/target/
+/dist/
+/qa/
+/local/
+/demo/*.mp4
+/demo/*.wav
+/demo/review*/
+.DS_Store
