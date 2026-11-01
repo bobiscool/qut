@@ -36,3 +36,10 @@ static CGColorRef rgba(NSString *hex){
     if(hex.length==6)c=(c<<8)|255;
     return CGColorCreateGenericRGB(((c>>24)&255)/255.,((c>>16)&255)/255.,((c>>8)&255)/255.,(c&255)/255.);
 }
+static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
+    CGRect r=box(d[@"rect"],canvas);
+    r.origin.y=canvas.height-CGRectGetMaxY(r);
+    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
+    CALayer *bg=[CALayer layer];bg.frame=r;bg.masksToBounds=YES;
+    CGColorRef fill=rgba([d[@"background"] isKindOfClass:NSString.class]?d[@"background"]:@"00000000");
+    bg.backgroundColor=fill;CGColorRelease(fill);
