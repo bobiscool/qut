@@ -31,3 +31,8 @@ static CGAffineTransform fit(AVAssetTrack *v,CGRect rect,NSArray *view,BOOL inse
     return CGAffineTransformConcat(v.preferredTransform,CGAffineTransformMake(scale,0,0,scale,
         rect.origin.x+x-b.origin.x*scale,rect.origin.y+y-b.origin.y*scale));
 }
+static CGColorRef rgba(NSString *hex){
+    unsigned long c=strtoul(hex.UTF8String,NULL,16);
+    if(hex.length==6)c=(c<<8)|255;
+    return CGColorCreateGenericRGB(((c>>24)&255)/255.,((c>>16)&255)/255.,((c>>8)&255)/255.,(c&255)/255.);
+}
