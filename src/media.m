@@ -43,3 +43,13 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CALayer *bg=[CALayer layer];bg.frame=r;bg.masksToBounds=YES;
     CGColorRef fill=rgba([d[@"background"] isKindOfClass:NSString.class]?d[@"background"]:@"00000000");
     bg.backgroundColor=fill;CGColorRelease(fill);
+    // Rasterize before export. Headless Core Animation need not run a display pass.
+    CTFontRef font=CTFontCreateWithName(CFSTR("PingFangSC-Semibold"),size,NULL);
+    CGColorRef color=rgba([d[@"color"] isKindOfClass:NSString.class]?d[@"color"]:@"ffffff");
+    NSDictionary *attr=@{(__bridge NSString *)kCTFontAttributeName:(__bridge id)font,
+                         (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color};
+    NSAttributedString *a=[[NSAttributedString alloc] initWithString:d[@"text"] attributes:attr];
+    CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
+    CGFloat ascent=0,descent=0;
+    CGFloat w=CTLineGetTypographicBounds(line,&ascent,&descent,NULL);
+    CGFloat k=MIN(1.,MIN(r.size.width/MAX(w+3,1),r.size.height/MAX(ascent+descent+2,1)));
