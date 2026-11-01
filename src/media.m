@@ -18,3 +18,6 @@ static NSDictionary *metadata(AVAsset *a){
     return @{@"seconds":@(CMTimeGetSeconds(a.duration)),@"width":@(b.size.width),@"height":@(b.size.height),
         @"source_fps":@(v?v.nominalFrameRate:0),@"audio":@(s!=nil),@"video":@(v!=nil)};
 }
+static CGRect box(NSArray *r,CGSize canvas){
+    return CGRectMake([r[0] doubleValue]*canvas.width,[r[1] doubleValue]*canvas.height,[r[2] doubleValue]*canvas.width,[r[3] doubleValue]*canvas.height);
+}
