@@ -21,3 +21,13 @@ static NSDictionary *metadata(AVAsset *a){
 static CGRect box(NSArray *r,CGSize canvas){
     return CGRectMake([r[0] doubleValue]*canvas.width,[r[1] doubleValue]*canvas.height,[r[2] doubleValue]*canvas.width,[r[3] doubleValue]*canvas.height);
 }
+static CGAffineTransform fit(AVAssetTrack *v,CGRect rect,NSArray *view,BOOL inset){
+    CGRect b=boundsOf(v);
+    CGFloat w=rect.size.width,h=rect.size.height,xScale=w/b.size.width,yScale=h/b.size.height;
+    CGFloat scale=inset?MIN(xScale,yScale):MAX(xScale,yScale)*[view[0] doubleValue];
+    CGFloat sw=scale*b.size.width,sh=scale*b.size.height;
+    CGFloat x=inset?(w-sw)/2:MAX(w-sw,MIN(0,w/2-sw*[view[1] doubleValue]));
+    CGFloat y=inset?(h-sh)/2:MAX(h-sh,MIN(0,h/2-sh*[view[2] doubleValue]));
+    return CGAffineTransformConcat(v.preferredTransform,CGAffineTransformMake(scale,0,0,scale,
+        rect.origin.x+x-b.origin.x*scale,rect.origin.y+y-b.origin.y*scale));
+}
