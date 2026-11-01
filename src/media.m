@@ -53,3 +53,12 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGFloat ascent=0,descent=0;
     CGFloat w=CTLineGetTypographicBounds(line,&ascent,&descent,NULL);
     CGFloat k=MIN(1.,MIN(r.size.width/MAX(w+3,1),r.size.height/MAX(ascent+descent+2,1)));
+    CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx=CGBitmapContextCreate(NULL,ceil(r.size.width),ceil(r.size.height),8,0,space,kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    CGContextScaleCTM(ctx,k,k);
+    CGContextSetTextPosition(ctx,(r.size.width/k-w)/2,(r.size.height/k-ascent+descent)/2);
+    CTLineDraw(line,ctx);
+    CGImageRef img=CGBitmapContextCreateImage(ctx);
+    bg.contents=(__bridge id)img;
+    CGImageRelease(img);CGContextRelease(ctx);CFRelease(line);CGColorRelease(color);CFRelease(font);
