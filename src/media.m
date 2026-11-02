@@ -113,3 +113,8 @@ static NSDictionary *work(NSDictionary *request){
             AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
             if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
             if(CMTimeCompare(segment.duration,T(length))) [vt scaleTimeRange:CMTimeRangeMake(T(at),segment.duration) toDuration:T(length)];
+            CGRect r=main?(CGRect){CGPointZero,canvas}:box(d[@"rect"],canvas);
+            CGAffineTransform t0=fit(v,r,d[@"from"],!main),t1=fit(v,r,d[@"to"],!main);
+            AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
+            if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
+            else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
