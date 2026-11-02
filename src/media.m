@@ -62,3 +62,14 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGImageRef img=CGBitmapContextCreateImage(ctx);
     bg.contents=(__bridge id)img;
     CGImageRelease(img);CGContextRelease(ctx);CFRelease(line);CGColorRelease(color);CFRelease(font);
+    bg.opacity=0;
+    CAKeyframeAnimation *anim=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    double f=(double)num(d,@"fade")/num(d,@"frames");
+    anim.values=f>0?@[@0,@1,@1,@0]:@[@1,@1];
+    anim.keyTimes=f>0?@[@0,@(f),@(1-f),@1]:@[@0,@1];
+    anim.beginTime=AVCoreAnimationBeginTimeAtZero+(double)num(d,@"at")/fps;
+    anim.duration=(double)num(d,@"frames")/fps;
+    anim.removedOnCompletion=NO;
+    [bg addAnimation:anim forKey:@"text"];
+    return bg;
+}
