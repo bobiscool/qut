@@ -73,3 +73,15 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     [bg addAnimation:anim forKey:@"text"];
     return bg;
 }
+#define T(x) CMTimeMake((x),fps)
+#define R(x,d) CMTimeRangeMake(T(x),T(d))
+static NSDictionary *work(NSDictionary *request){
+    if(request[@"src"])return metadata(loadAsset(request[@"src"]));
+    NSDictionary *p=request[@"plan"];
+    int fps=num(p,@"fps"),n=num(p,@"frames");
+    CGSize canvas=CGSizeMake(num(p,@"width"),num(p,@"height"));
+    AVMutableComposition *movie=[AVMutableComposition composition];
+    NSMutableArray *mix=[NSMutableArray array],*visual=[NSMutableArray array],*titles=[NSMutableArray array];
+    NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
+    NSMutableDictionary *pool=[NSMutableDictionary dictionary];
+    NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
