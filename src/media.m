@@ -107,3 +107,9 @@ static NSDictionary *work(NSDictionary *request){
             if(over>.0001||CMTimeCompare(segment.start,limit)>=0)return fail([NSString stringWithFormat:@"%@: source ends at %.6fs, requested %.6fs",name,CMTimeGetSeconds(limit),(double)(start+take)/fps]);
             segment.duration=CMTimeSubtract(limit,segment.start);
         }
+        NSError *err=nil;
+        if(!audioOnly){
+            if(v.naturalSize.width<=0||v.naturalSize.height<=0)return fail(@"invalid track dimensions");
+            AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
+            if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
+            if(CMTimeCompare(segment.duration,T(length))) [vt scaleTimeRange:CMTimeRangeMake(T(at),segment.duration) toDuration:T(length)];
