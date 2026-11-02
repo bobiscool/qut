@@ -156,3 +156,11 @@ static NSDictionary *work(NSDictionary *request){
         [instructions addObject:part];
     }
     video.instructions=instructions;
+    if(titles.count){
+        [CATransaction begin];[CATransaction setDisableActions:YES];
+        CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
+        [root addSublayer:base];
+        for(NSDictionary *d in titles)[root addSublayer:title(d,canvas,fps)];
+        video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
+        [CATransaction commit];
+    }
