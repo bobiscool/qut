@@ -118,3 +118,9 @@ static NSDictionary *work(NSDictionary *request){
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
             if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
             else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
+            // One alpha ramp, over an opaque lower clip. Fading both causes a dark dip.
+            if(fi)[li setOpacityRampFromStartOpacity:0 toEndOpacity:1 timeRange:R(at,fi)];
+            if(fo&&!main)[li setOpacityRampFromStartOpacity:1 toEndOpacity:0 timeRange:R(at+length-fo,fo)];
+            [visual addObject:@{@"a":@(at),@"b":@(at+length),@"li":li}];
+            [cuts addObject:@(at)];[cuts addObject:@(at+length)];
+        }
