@@ -164,3 +164,8 @@ static NSDictionary *work(NSDictionary *request){
         video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
         [CATransaction commit];
     }
+    AVAssetExportSession *s=[[AVAssetExportSession alloc] initWithAsset:movie presetName:AVAssetExportPresetHighestQuality];
+    if(!s||![s.supportedFileTypes containsObject:AVFileTypeMPEG4])return fail(@"MP4 export unavailable");
+    s.outputURL=[NSURL fileURLWithPath:request[@"out"]];s.outputFileType=AVFileTypeMPEG4;
+    s.videoComposition=video;s.timeRange=R(0,n);
+    if(mix.count){AVMutableAudioMix *am=[AVMutableAudioMix audioMix];am.inputParameters=mix;s.audioMix=am;}
