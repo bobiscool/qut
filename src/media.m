@@ -95,3 +95,15 @@ static NSDictionary *work(NSDictionary *request){
         int at=num(d,@"at"),length=num(d,@"frames"),take=main?num(d,@"take"):length,start=num(d,@"start");
         int fi=main?num(d,@"dissolve"):num(d,@"fade");
         int fo=main?(i+1<[p[@"clips"] count]?num(all[i+1],@"dissolve"):0):fi;
+        AVAssetTrack *v=[asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
+        AVAssetTrack *a=[asset tracksWithMediaType:AVMediaTypeAudio].firstObject;
+        AVAssetTrack *primary=audioOnly?a:v;
+        if(!primary||!CMTIME_IS_NUMERIC(primary.timeRange.duration))
+            return fail([name stringByAppendingString:audioOnly?@": missing audio":@": missing video"]);
+        CMTimeRange segment=R(start,take);
+        CMTime limit=CMTimeRangeGetEnd(primary.timeRange);
+        if(CMTimeCompare(CMTimeRangeGetEnd(segment),limit)>0){
+            double over=CMTimeGetSeconds(CMTimeSubtract(CMTimeRangeGetEnd(segment),limit));
+            if(over>.0001||CMTimeCompare(segment.start,limit)>=0)return fail([NSString stringWithFormat:@"%@: source ends at %.6fs, requested %.6fs",name,CMTimeGetSeconds(limit),(double)(start+take)/fps]);
+            segment.duration=CMTimeSubtract(limit,segment.start);
+        }
