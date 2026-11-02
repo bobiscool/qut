@@ -132,3 +132,11 @@ static NSDictionary *work(NSDictionary *request){
                 CMTime dst=CMTimeAdd(T(at),CMTimeMultiplyByRatio(CMTimeSubtract(ar.start,segment.start),length,take));
                 if(!au||![au insertTimeRange:ar ofTrack:a atTime:dst error:&err])return fail(err.localizedDescription?:@"audio insert failed");
                 if(length!=take)[au scaleTimeRange:CMTimeRangeMake(dst,ar.duration) toDuration:CMTimeMultiplyByRatio(ar.duration,length,take)];
+                AVMutableAudioMixInputParameters *m=[AVMutableAudioMixInputParameters audioMixInputParametersWithTrack:au];
+                if(fi)[m setVolumeRampFromStartVolume:0 toEndVolume:gain timeRange:R(at,fi)];
+                else [m setVolume:gain atTime:T(at)];
+                if(fo)[m setVolumeRampFromStartVolume:gain toEndVolume:0 timeRange:R(at+length-fo,fo)];
+                [mix addObject:m];
+            }else if(audioOnly)return fail([name stringByAppendingString:@": empty audio range"]);
+        }
+    }
