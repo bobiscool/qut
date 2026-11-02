@@ -140,3 +140,19 @@ static NSDictionary *work(NSDictionary *request){
             }else if(audioOnly)return fail([name stringByAppendingString:@": empty audio range"]);
         }
     }
+    if(!request[@"out"])return @{@"ok":@YES};
+    AVMutableVideoComposition *video=[AVMutableVideoComposition videoComposition];
+    video.renderSize=canvas;video.frameDuration=T(1);
+    NSArray *boundaries=[cuts.allObjects sortedArrayUsingSelector:@selector(compare:)];
+    NSMutableArray *instructions=[NSMutableArray array];
+    for(NSUInteger j=1;j<boundaries.count;j++){
+        int lo=[boundaries[j-1] intValue],hi=[boundaries[j] intValue];
+        AVMutableVideoCompositionInstruction *part=[AVMutableVideoCompositionInstruction videoCompositionInstruction];
+        part.timeRange=R(lo,hi-lo);
+        NSMutableArray *active=[NSMutableArray array];
+        for(NSDictionary *d in [visual reverseObjectEnumerator])
+            if(num(d,@"a")<=lo&&num(d,@"b")>=hi)[active addObject:d[@"li"]];
+        part.layerInstructions=active;
+        [instructions addObject:part];
+    }
+    video.instructions=instructions;
