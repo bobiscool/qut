@@ -124,3 +124,11 @@ static NSDictionary *work(NSDictionary *request){
             [visual addObject:@{@"a":@(at),@"b":@(at+length),@"li":li}];
             [cuts addObject:@(at)];[cuts addObject:@(at+length)];
         }
+        float gain=[d[@"gain"] floatValue];
+        if(a&&(main||audioOnly)&&gain>0){
+            CMTimeRange ar=CMTimeRangeGetIntersection(segment,a.timeRange);
+            if(!CMTIMERANGE_IS_EMPTY(ar)&&CMTIMERANGE_IS_VALID(ar)){
+                AVMutableCompositionTrack *au=[movie addMutableTrackWithMediaType:AVMediaTypeAudio preferredTrackID:kCMPersistentTrackID_Invalid];
+                CMTime dst=CMTimeAdd(T(at),CMTimeMultiplyByRatio(CMTimeSubtract(ar.start,segment.start),length,take));
+                if(!au||![au insertTimeRange:ar ofTrack:a atTime:dst error:&err])return fail(err.localizedDescription?:@"audio insert failed");
+                if(length!=take)[au scaleTimeRange:CMTimeRangeMake(dst,ar.duration) toDuration:CMTimeMultiplyByRatio(ar.duration,length,take)];
