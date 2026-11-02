@@ -85,3 +85,13 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
+    for(NSUInteger i=0;i<all.count;i++){
+        NSDictionary *d=all[i];NSString *name=d[@"id"];
+        if([d[@"text"] isKindOfClass:NSString.class]){[titles addObject:d];continue;}
+        BOOL main=d[@"src"]!=nil,audioOnly=[d[@"audio"] isKindOfClass:NSString.class];
+        NSString *path=main?d[@"src"]:(audioOnly?d[@"audio"]:d[@"video"]);
+        AVURLAsset *asset=pool[path];
+        if(!asset){asset=loadAsset(path);pool[path]=asset;}
+        int at=num(d,@"at"),length=num(d,@"frames"),take=main?num(d,@"take"):length,start=num(d,@"start");
+        int fi=main?num(d,@"dissolve"):num(d,@"fade");
+        int fo=main?(i+1<[p[@"clips"] count]?num(all[i+1],@"dissolve"):0):fi;
