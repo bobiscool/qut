@@ -85,3 +85,10 @@ struct Project {
     #[serde(default)]
     layers: Vec<Layer>,
 }
+fn check(ok: bool, problem: &str) -> Res<()> {
+    if ok {
+        Ok(())
+    } else {
+        Err(problem.into())
+    }
+}
