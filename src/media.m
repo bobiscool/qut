@@ -181,3 +181,17 @@ static NSDictionary *work(NSDictionary *request){
         return fail([NSString stringWithFormat:@"unexpected export metadata: %@",info]);
     return info;
 }
+char *fc_native(const char *input){
+    @autoreleasepool{
+        @try{
+            NSDictionary *req=[NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:input length:strlen(input)] options:0 error:nil];
+            NSDictionary *out=work(req);
+            NSData *data=[NSJSONSerialization dataWithJSONObject:out options:0 error:nil];
+            if(!data)return NULL;
+            return strndup(data.bytes,data.length);
+        }@catch(NSException *ex){
+            NSData *data=[NSJSONSerialization dataWithJSONObject:fail(ex.reason) options:0 error:nil];
+            return strndup(data.bytes,data.length);
+        }
+    }
+}
