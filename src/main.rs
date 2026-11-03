@@ -30,3 +30,9 @@ fn native(request: Value) -> Res<Value> {
         }
     }
 }
+fn one() -> f64 {
+    1.
+}
+fn center() -> [f64; 3] {
+    [1., 0.5, 0.5]
+}
