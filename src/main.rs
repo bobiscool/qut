@@ -75,3 +75,13 @@ struct Layer {
     color: Option<String>,
     background: Option<String>,
 }
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Project {
+    width: i32,
+    height: i32,
+    fps: i32,
+    clips: Vec<Clip>,
+    #[serde(default)]
+    layers: Vec<Layer>,
+}
