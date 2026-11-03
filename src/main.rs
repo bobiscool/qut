@@ -36,3 +36,20 @@ fn one() -> f64 {
 fn center() -> [f64; 3] {
     [1., 0.5, 0.5]
 }
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clip {
+    id: String,
+    src: String,
+    #[serde(default)]
+    start: i32,
+    frames: i32,
+    take: Option<i32>,
+    #[serde(default)]
+    dissolve: i32,
+    #[serde(default = "one")]
+    gain: f64,
+    #[serde(default = "center")]
+    from: [f64; 3],
+    to: Option<[f64; 3]>,
+}
