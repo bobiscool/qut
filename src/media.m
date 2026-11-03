@@ -169,3 +169,9 @@ static NSDictionary *work(NSDictionary *request){
     s.outputURL=[NSURL fileURLWithPath:request[@"out"]];s.outputFileType=AVFileTypeMPEG4;
     s.videoComposition=video;s.timeRange=R(0,n);
     if(mix.count){AVMutableAudioMix *am=[AVMutableAudioMix audioMix];am.inputParameters=mix;s.audioMix=am;}
+    dispatch_semaphore_t done=dispatch_semaphore_create(0);
+    [s exportAsynchronouslyWithCompletionHandler:^{dispatch_semaphore_signal(done);}];
+    dispatch_semaphore_wait(done,DISPATCH_TIME_FOREVER);
+    if(s.status!=AVAssetExportSessionStatusCompleted){
+        return fail([NSString stringWithFormat:@"%@ %@",s.error,s.error.userInfo[NSUnderlyingErrorKey]?:@""]);
+    }
