@@ -100,3 +100,20 @@ fn media(dir: &Path, src: &str) -> Res<String> {
         .to_string_lossy()
         .into_owned())
 }
+fn compile(p: Project, dir: &Path) -> Res<Value> {
+    let valid_dim = |v: i32| (64..=4096).contains(&v) && v % 2 == 0;
+    check(
+        valid_dim(p.width) && valid_dim(p.height) && (1..=60).contains(&p.fps),
+        "expected even dimensions 64..4096 and fps 1..60",
+    )?;
+    check(
+        !p.clips.is_empty() && p.clips.len() <= 200 && p.layers.len() <= 500,
+        "expected 1..200 clips and up to 500 layers",
+    )?;
+    let mut names = std::collections::HashMap::new();
+    let mut clips = vec![];
+    let mut layers = vec![];
+    let mut end = 0i32;
+    let mut avail = 0;
+    let limit = 60 * 60 * 24 * p.fps;
+    let valid_range = |s: i32, n: i32| (0..limit).contains(&s) && (1..=limit).contains(&n);
