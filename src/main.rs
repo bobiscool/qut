@@ -92,3 +92,11 @@ fn check(ok: bool, problem: &str) -> Res<()> {
         Err(problem.into())
     }
 }
+fn media(dir: &Path, src: &str) -> Res<String> {
+    let p = dir.join(src);
+    check(p.is_file(), &format!("file not found: {}", p.display()))?;
+    Ok(p.canonicalize()
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .into_owned())
+}
