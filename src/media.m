@@ -175,3 +175,9 @@ static NSDictionary *work(NSDictionary *request){
     if(s.status!=AVAssetExportSessionStatusCompleted){
         return fail([NSString stringWithFormat:@"%@ %@",s.error,s.error.userInfo[NSUnderlyingErrorKey]?:@""]);
     }
+    NSDictionary *info=metadata(loadAsset(request[@"out"]));
+    if(![info[@"video"] boolValue]||[info[@"width"] intValue]!=canvas.width||[info[@"height"] intValue]!=canvas.height||
+       fabs([info[@"seconds"] doubleValue]-(double)n/fps)>0.5/fps|| (mix.count&&![info[@"audio"] boolValue]))
+        return fail([NSString stringWithFormat:@"unexpected export metadata: %@",info]);
+    return info;
+}
