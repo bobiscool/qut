@@ -53,3 +53,25 @@ struct Clip {
     from: [f64; 3],
     to: Option<[f64; 3]>,
 }
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Layer {
+    id: String,
+    on: String,
+    #[serde(default)]
+    offset: i32,
+    frames: i32,
+    #[serde(default)]
+    start: i32,
+    #[serde(default)]
+    fade: i32,
+    #[serde(default = "one")]
+    gain: f64,
+    audio: Option<String>,
+    video: Option<String>,
+    text: Option<String>,
+    rect: Option<[f64; 4]>,
+    size: Option<i32>,
+    color: Option<String>,
+    background: Option<String>,
+}
