@@ -199,3 +199,21 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
                 "rect must fit canvas",
             )?;
         }
+        if let Some(text) = &l.text {
+            check(
+                !text.trim().is_empty() && (6..=512).contains(&l.size.unwrap_or(36)),
+                "invalid text or size",
+            )?;
+            for c in [&l.color, &l.background].into_iter().flatten() {
+                check(
+                    (c.len() == 6 || c.len() == 8) && c.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "use RRGGBB or RRGGBBAA",
+                )?;
+            }
+        }
+        layers.push(v);
+    }
+    Ok(
+        json!({"width":p.width,"height":p.height,"fps":p.fps,"frames":end,"clips":clips,"layers":layers}),
+    )
+}
