@@ -132,3 +132,14 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
             &format!("{id}: playback speed outside 0.125..8"),
         )?;
+        let at = end - c.dissolve;
+        check(
+            !id.trim().is_empty() && names.insert(id, at).is_none(),
+            &format!("{id}: duplicate or empty id"),
+        )?;
+        for [z, x, y] in [c.from, c.to.unwrap_or(c.from)] {
+            check(
+                (1.0..=16.).contains(&z) && (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y),
+                &format!("{id}: invalid crop [zoom,focusX,focusY]"),
+            )?;
+        }
