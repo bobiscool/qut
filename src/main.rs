@@ -153,3 +153,15 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         avail = c.frames - c.dissolve;
         check(end <= limit, "timeline exceeds 24h")?;
     }
+    let mut ids = std::collections::HashSet::new();
+    for l in &p.layers {
+        let id = &l.id;
+        check(
+            !id.trim().is_empty() && !names.contains_key(id) && ids.insert(id),
+            &format!("{id}: duplicate or empty id"),
+        )?;
+        let at = names
+            .get(&l.on)
+            .ok_or_else(|| format!("{id}: unknown anchor {}", l.on))?
+            .checked_add(l.offset)
+            .ok_or("offset overflow")?;
