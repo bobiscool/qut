@@ -165,3 +165,15 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             .ok_or_else(|| format!("{id}: unknown anchor {}", l.on))?
             .checked_add(l.offset)
             .ok_or("offset overflow")?;
+        check(
+            valid_range(l.start, l.frames)
+                && at >= 0
+                && at <= end - l.frames
+                && (0..=l.frames / 2).contains(&l.fade)
+                && (0.0..=1.).contains(&l.gain),
+            &format!("{id}: outside timeline or invalid fade/gain"),
+        )?;
+        check(
+            l.audio.is_some() as u8 + l.video.is_some() as u8 + l.text.is_some() as u8 == 1,
+            &format!("{id}: expected exactly one audio, video or text"),
+        )?;
