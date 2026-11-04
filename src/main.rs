@@ -217,3 +217,12 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         json!({"width":p.width,"height":p.height,"fps":p.fps,"frames":end,"clips":clips,"layers":layers}),
     )
 }
+fn read(p: &Path) -> Res<Value> {
+    serde_json::from_slice(&fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?)
+        .map_err(|e| e.to_string())
+}
+fn plan(doc: Value, dir: &Path) -> Res<Value> {
+    let v = compile(serde_json::from_value(doc).map_err(|e| e.to_string())?, dir)?;
+    native(json!({"plan":v}))?;
+    Ok(v)
+}
