@@ -185,3 +185,17 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         if let Some(src) = &l.video {
             v["video"] = json!(media(dir, src)?);
         }
+        if l.audio.is_none() {
+            let [x, y, w, h] = l
+                .rect
+                .ok_or("visual layer needs rect [left,top,width,height]")?;
+            check(
+                x >= 0.
+                    && y >= 0.
+                    && w > 0.
+                    && h > 0.
+                    && x + w <= 1.00000001
+                    && y + h <= 1.00000001,
+                "rect must fit canvas",
+            )?;
+        }
