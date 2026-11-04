@@ -231,3 +231,24 @@ fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
     let mut f = fs::File::create_new(path).map_err(|e| format!("{}: {e}", path.display()))?;
     f.write_all(bytes).map_err(|e| e.to_string())
 }
+fn export(v: &Value, out: &Path) -> Res<Value> {
+    check(
+        out.extension().is_some_and(|s| s == "mp4") && !out.exists(),
+        "expected a new .mp4 path",
+    )?;
+    let folder = out.parent().unwrap_or(Path::new("."));
+    let tmp = folder.join(format!(
+        ".fc-{}-{}.mp4",
+        process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let result = native(json!({"plan":v,"out":tmp})).and_then(|report| {
+        fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
+        Ok(json!({"file":out,"frames":v["frames"],"fps":v["fps"],"result":report}))
+    });
+    let _ = fs::remove_file(tmp);
+    result
+}
