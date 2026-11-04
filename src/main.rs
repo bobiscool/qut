@@ -252,3 +252,16 @@ fn export(v: &Value, out: &Path) -> Res<Value> {
     let _ = fs::remove_file(tmp);
     result
 }
+fn run(args: &[String]) -> Res<Value> {
+    let cwd = env::current_dir().map_err(|e| e.to_string())?;
+    let at = |s: &String| cwd.join(s);
+    match args {
+        [] => Ok(
+            json!({"commands":["help","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+        ),
+        [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
+        [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
+        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s, o] if a == "render" => {
+            export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
+        }
