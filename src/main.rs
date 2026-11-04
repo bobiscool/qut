@@ -226,3 +226,8 @@ fn plan(doc: Value, dir: &Path) -> Res<Value> {
     native(json!({"plan":v}))?;
     Ok(v)
 }
+fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
+    use std::io::Write;
+    let mut f = fs::File::create_new(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    f.write_all(bytes).map_err(|e| e.to_string())
+}
