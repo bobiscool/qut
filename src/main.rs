@@ -177,3 +177,11 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             l.audio.is_some() as u8 + l.video.is_some() as u8 + l.text.is_some() as u8 == 1,
             &format!("{id}: expected exactly one audio, video or text"),
         )?;
+        let mut v = json!(l);
+        v["at"] = json!(at);
+        if let Some(src) = &l.audio {
+            v["audio"] = json!(media(dir, src)?);
+        }
+        if let Some(src) = &l.video {
+            v["video"] = json!(media(dir, src)?);
+        }
