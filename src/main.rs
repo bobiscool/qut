@@ -117,3 +117,18 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
     let mut avail = 0;
     let limit = 60 * 60 * 24 * p.fps;
     let valid_range = |s: i32, n: i32| (0..limit).contains(&s) && (1..=limit).contains(&n);
+    for c in &p.clips {
+        let id = &c.id;
+        let take = c.take.unwrap_or(c.frames);
+        check(
+            valid_range(c.start, take)
+                && valid_range(0, c.frames)
+                && (0..=avail).contains(&c.dissolve)
+                && c.dissolve < c.frames
+                && (0.0..=1.0).contains(&c.gain),
+            &format!("{id}: invalid duration, gain or transition overlap"),
+        )?;
+        check(
+            (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
+            &format!("{id}: playback speed outside 0.125..8"),
+        )?;
