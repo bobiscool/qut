@@ -143,3 +143,13 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
                 &format!("{id}: invalid crop [zoom,focusX,focusY]"),
             )?;
         }
+        let mut v = json!(c);
+        v["at"] = json!(at);
+        v["src"] = json!(media(dir, &c.src)?);
+        v["take"] = json!(take);
+        v["to"] = json!(c.to.unwrap_or(c.from));
+        clips.push(v);
+        end = at + c.frames;
+        avail = c.frames - c.dissolve;
+        check(end <= limit, "timeline exceeds 24h")?;
+    }
