@@ -1,0 +1,349 @@
+// Qut • timing is always in project frames. Source files are never edited.
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::{
+    env,
+    ffi::{c_char, CStr, CString},
+    fs,
+    path::Path,
+    process,
+};
+type Res<T> = Result<T, String>;
+extern "C" {
+    fn fc_native(request: *const c_char) -> *mut c_char;
+    fn free(buf: *mut c_char);
+}
+fn native(request: Value) -> Res<Value> {
+    let s = CString::new(request.to_string()).map_err(|e| e.to_string())?;
+    unsafe {
+        let p = fc_native(s.as_ptr());
+        if p.is_null() {
+            return Err("native backend failed".into());
+        }
+        let reply = serde_json::from_slice::<Value>(CStr::from_ptr(p).to_bytes());
+        free(p);
+        let v = reply.map_err(|e| e.to_string())?;
+        if let Some(e) = v["error"].as_str() {
+            Err(e.into())
+        } else {
+            Ok(v)
+        }
+    }
+}
+fn one() -> f64 {
+    1.
+}
+fn center() -> [f64; 3] {
+    [1., 0.5, 0.5]
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Clip {
+    id: String,
+    src: String,
+    #[serde(default)]
+    start: i32,
+    frames: i32,
+    take: Option<i32>,
+    #[serde(default)]
+    dissolve: i32,
+    #[serde(default = "one")]
+    gain: f64,
+    #[serde(default = "center")]
+    from: [f64; 3],
+    to: Option<[f64; 3]>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Layer {
+    id: String,
+    on: String,
+    #[serde(default)]
+    offset: i32,
+    frames: i32,
+    #[serde(default)]
+    start: i32,
+    #[serde(default)]
+    fade: i32,
+    #[serde(default = "one")]
+    gain: f64,
+    audio: Option<String>,
+    video: Option<String>,
+    text: Option<String>,
+    rect: Option<[f64; 4]>,
+    size: Option<i32>,
+    color: Option<String>,
+    background: Option<String>,
+}
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Project {
+    width: i32,
+    height: i32,
+    fps: i32,
+    clips: Vec<Clip>,
+    #[serde(default)]
+    layers: Vec<Layer>,
+}
+fn check(ok: bool, problem: &str) -> Res<()> {
+    if ok {
+        Ok(())
+    } else {
+        Err(problem.into())
+    }
+}
+fn media(dir: &Path, src: &str) -> Res<String> {
+    let p = dir.join(src);
+    check(p.is_file(), &format!("file not found: {}", p.display()))?;
+    Ok(p.canonicalize()
+        .map_err(|e| e.to_string())?
+        .to_string_lossy()
+        .into_owned())
+}
+fn compile(p: Project, dir: &Path) -> Res<Value> {
+    let valid_dim = |v: i32| (64..=4096).contains(&v) && v % 2 == 0;
+    check(
+        valid_dim(p.width) && valid_dim(p.height) && (1..=60).contains(&p.fps),
+        "expected even dimensions 64..4096 and fps 1..60",
+    )?;
+    check(
+        !p.clips.is_empty() && p.clips.len() <= 200 && p.layers.len() <= 500,
+        "expected 1..200 clips and up to 500 layers",
+    )?;
+    let mut names = std::collections::HashMap::new();
+    let mut clips = vec![];
+    let mut layers = vec![];
+    let mut end = 0i32;
+    let mut avail = 0;
+    let limit = 60 * 60 * 24 * p.fps;
+    let valid_range = |s: i32, n: i32| (0..limit).contains(&s) && (1..=limit).contains(&n);
+    for c in &p.clips {
+        let id = &c.id;
+        let take = c.take.unwrap_or(c.frames);
+        check(
+            valid_range(c.start, take)
+                && valid_range(0, c.frames)
+                && (0..=avail).contains(&c.dissolve)
+                && c.dissolve < c.frames
+                && (0.0..=1.0).contains(&c.gain),
+            &format!("{id}: invalid duration, gain or transition overlap"),
+        )?;
+        check(
+            (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
+            &format!("{id}: playback speed outside 0.125..8"),
+        )?;
+        let at = end - c.dissolve;
+        check(
+            !id.trim().is_empty() && names.insert(id, at).is_none(),
+            &format!("{id}: duplicate or empty id"),
+        )?;
+        for [z, x, y] in [c.from, c.to.unwrap_or(c.from)] {
+            check(
+                (1.0..=16.).contains(&z) && (0.0..=1.0).contains(&x) && (0.0..=1.0).contains(&y),
+                &format!("{id}: invalid crop [zoom,focusX,focusY]"),
+            )?;
+        }
+        let mut v = json!(c);
+        v["at"] = json!(at);
+        v["src"] = json!(media(dir, &c.src)?);
+        v["take"] = json!(take);
+        v["to"] = json!(c.to.unwrap_or(c.from));
+        clips.push(v);
+        end = at + c.frames;
+        avail = c.frames - c.dissolve;
+        check(end <= limit, "timeline exceeds 24h")?;
+    }
+    let mut ids = std::collections::HashSet::new();
+    for l in &p.layers {
+        let id = &l.id;
+        check(
+            !id.trim().is_empty() && !names.contains_key(id) && ids.insert(id),
+            &format!("{id}: duplicate or empty id"),
+        )?;
+        let at = names
+            .get(&l.on)
+            .ok_or_else(|| format!("{id}: unknown anchor {}", l.on))?
+            .checked_add(l.offset)
+            .ok_or("offset overflow")?;
+        check(
+            valid_range(l.start, l.frames)
+                && at >= 0
+                && at <= end - l.frames
+                && (0..=l.frames / 2).contains(&l.fade)
+                && (0.0..=1.).contains(&l.gain),
+            &format!("{id}: outside timeline or invalid fade/gain"),
+        )?;
+        check(
+            l.audio.is_some() as u8 + l.video.is_some() as u8 + l.text.is_some() as u8 == 1,
+            &format!("{id}: expected exactly one audio, video or text"),
+        )?;
+        let mut v = json!(l);
+        v["at"] = json!(at);
+        if let Some(src) = &l.audio {
+            v["audio"] = json!(media(dir, src)?);
+        }
+        if let Some(src) = &l.video {
+            v["video"] = json!(media(dir, src)?);
+        }
+        if l.audio.is_none() {
+            let [x, y, w, h] = l
+                .rect
+                .ok_or("visual layer needs rect [left,top,width,height]")?;
+            check(
+                x >= 0.
+                    && y >= 0.
+                    && w > 0.
+                    && h > 0.
+                    && x + w <= 1.00000001
+                    && y + h <= 1.00000001,
+                "rect must fit canvas",
+            )?;
+        }
+        if let Some(text) = &l.text {
+            check(
+                !text.trim().is_empty() && (6..=512).contains(&l.size.unwrap_or(36)),
+                "invalid text or size",
+            )?;
+            for c in [&l.color, &l.background].into_iter().flatten() {
+                check(
+                    (c.len() == 6 || c.len() == 8) && c.bytes().all(|b| b.is_ascii_hexdigit()),
+                    "use RRGGBB or RRGGBBAA",
+                )?;
+            }
+        }
+        layers.push(v);
+    }
+    Ok(
+        json!({"width":p.width,"height":p.height,"fps":p.fps,"frames":end,"clips":clips,"layers":layers}),
+    )
+}
+fn read(p: &Path) -> Res<Value> {
+    serde_json::from_slice(&fs::read(p).map_err(|e| format!("{}: {e}", p.display()))?)
+        .map_err(|e| e.to_string())
+}
+fn plan(doc: Value, dir: &Path) -> Res<Value> {
+    let v = compile(serde_json::from_value(doc).map_err(|e| e.to_string())?, dir)?;
+    native(json!({"plan":v}))?;
+    Ok(v)
+}
+fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
+    use std::io::Write;
+    let mut f = fs::File::create_new(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    f.write_all(bytes).map_err(|e| e.to_string())
+}
+fn export(v: &Value, out: &Path) -> Res<Value> {
+    check(
+        out.extension().is_some_and(|s| s == "mp4") && !out.exists(),
+        "expected a new .mp4 path",
+    )?;
+    let folder = out.parent().unwrap_or(Path::new("."));
+    let tmp = folder.join(format!(
+        ".fc-{}-{}.mp4",
+        process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let result = native(json!({"plan":v,"out":tmp})).and_then(|report| {
+        fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
+        Ok(json!({"file":out,"frames":v["frames"],"fps":v["fps"],"result":report}))
+    });
+    let _ = fs::remove_file(tmp);
+    result
+}
+fn run(args: &[String]) -> Res<Value> {
+    let cwd = env::current_dir().map_err(|e| e.to_string())?;
+    let at = |s: &String| cwd.join(s);
+    match args {
+        [] => Ok(
+            json!({"commands":["help","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+        ),
+        [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
+        [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
+        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s, o] if a == "render" => {
+            export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
+        }
+        [a, s, e, o] if a == "patch" => {
+            let src = at(s);
+            let out = at(o);
+            check(
+                out.parent() == src.parent() && src != out,
+                "write a new file next to the project",
+            )?;
+            let mut doc = read(&src)?;
+            let patch = read(&at(e))?;
+            for (id, op) in patch.as_object().ok_or("expected {id:{field:value}}")? {
+                let mut found = false;
+                for field in ["clips", "layers"] {
+                    for c in doc
+                        .get_mut(field)
+                        .and_then(Value::as_array_mut)
+                        .into_iter()
+                        .flatten()
+                    {
+                        if c["id"] == *id {
+                            for (k, v) in op.as_object().ok_or("invalid update")? {
+                                check(k != "id", "ids are immutable")?;
+                                c[k] = v.clone();
+                            }
+                            found = true;
+                        }
+                    }
+                }
+                check(found, &format!("unknown id: {id}"))?;
+            }
+            let v = plan(doc.clone(), src.parent().unwrap())?;
+            create_file(
+                &out,
+                &serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?,
+            )?;
+            Ok(json!({"project":out,"frames":v["frames"]}))
+        }
+        [a, d, files @ ..] if a == "review" && !files.is_empty() => {
+            let dir = at(d);
+            let mut versions = vec![];
+            for s in files {
+                let file = at(s);
+                let v = plan(read(&file)?, file.parent().unwrap())?;
+                versions.push(json!({"name":file.file_stem(),"plan":v}));
+            }
+            fs::create_dir(&dir).map_err(|e| e.to_string())?;
+            for (i, version) in versions.iter().enumerate() {
+                export(&version["plan"], &dir.join(format!("{}.mp4", i + 1)))?;
+            }
+            // Do not embed local file names or paths to the source assets in review links.
+            for ver in &mut versions {
+                for kind in ["clips", "layers"] {
+                    for c in ver["plan"][kind].as_array_mut().unwrap() {
+                        for k in ["src", "audio", "video"] {
+                            if c[k].is_string() {
+                                c[k] = json!(true);
+                            }
+                        }
+                    }
+                }
+            }
+            let data = json!(versions).to_string().replace('<', "\\u003c");
+            create_file(
+                &dir.join("index.html"),
+                include_str!("review.html")
+                    .replace("__VERSIONS__", &data)
+                    .as_bytes(),
+            )?;
+            Ok(json!({"review":dir.join("index.html"),"versions":files.len()}))
+        }
+        _ => Err("invalid arguments, run qut help".into()),
+    }
+}
+fn main() {
+    let r = run(&env::args().skip(1).collect::<Vec<_>>());
+    match r {
+        Ok(v) => println!("{}", json!({"ok":true,"data":v})),
+        Err(e) => {
+            println!("{}", json!({"ok":false,"error":e}));
+            process::exit(1)
+        }
+    }
+}

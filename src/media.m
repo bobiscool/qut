@@ -1,0 +1,197 @@
+#import <AVFoundation/AVFoundation.h>
+#import <QuartzCore/QuartzCore.h>
+#import <CoreText/CoreText.h>
+
+static int num(NSDictionary *d,NSString *key) {return [d[key] intValue];}
+static NSDictionary *fail(NSString *msg){return @{@"error":msg?:@"unknown media error"};}
+static AVURLAsset *loadAsset(NSString *s){
+    return [AVURLAsset URLAssetWithURL:[NSURL fileURLWithPath:s] options:@{AVURLAssetPreferPreciseDurationAndTimingKey:@YES}];
+}
+static CGRect boundsOf(AVAssetTrack *v){
+    return CGRectStandardize(CGRectApplyAffineTransform((CGRect){CGPointZero,v.naturalSize},v.preferredTransform));
+}
+static NSDictionary *metadata(AVAsset *a){
+    AVAssetTrack *v=[a tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    AVAssetTrack *s=[a tracksWithMediaType:AVMediaTypeAudio].firstObject;
+    if ((!v&&!s)||!CMTIME_IS_NUMERIC(a.duration)) return fail(@"unreadable or unsupported media");
+    CGRect b=v?boundsOf(v):CGRectZero;
+    return @{@"seconds":@(CMTimeGetSeconds(a.duration)),@"width":@(b.size.width),@"height":@(b.size.height),
+        @"source_fps":@(v?v.nominalFrameRate:0),@"audio":@(s!=nil),@"video":@(v!=nil)};
+}
+static CGRect box(NSArray *r,CGSize canvas){
+    return CGRectMake([r[0] doubleValue]*canvas.width,[r[1] doubleValue]*canvas.height,[r[2] doubleValue]*canvas.width,[r[3] doubleValue]*canvas.height);
+}
+static CGAffineTransform fit(AVAssetTrack *v,CGRect rect,NSArray *view,BOOL inset){
+    CGRect b=boundsOf(v);
+    CGFloat w=rect.size.width,h=rect.size.height,xScale=w/b.size.width,yScale=h/b.size.height;
+    CGFloat scale=inset?MIN(xScale,yScale):MAX(xScale,yScale)*[view[0] doubleValue];
+    CGFloat sw=scale*b.size.width,sh=scale*b.size.height;
+    CGFloat x=inset?(w-sw)/2:MAX(w-sw,MIN(0,w/2-sw*[view[1] doubleValue]));
+    CGFloat y=inset?(h-sh)/2:MAX(h-sh,MIN(0,h/2-sh*[view[2] doubleValue]));
+    return CGAffineTransformConcat(v.preferredTransform,CGAffineTransformMake(scale,0,0,scale,
+        rect.origin.x+x-b.origin.x*scale,rect.origin.y+y-b.origin.y*scale));
+}
+static CGColorRef rgba(NSString *hex){
+    unsigned long c=strtoul(hex.UTF8String,NULL,16);
+    if(hex.length==6)c=(c<<8)|255;
+    return CGColorCreateGenericRGB(((c>>24)&255)/255.,((c>>16)&255)/255.,((c>>8)&255)/255.,(c&255)/255.);
+}
+static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
+    CGRect r=box(d[@"rect"],canvas);
+    r.origin.y=canvas.height-CGRectGetMaxY(r);
+    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
+    CALayer *bg=[CALayer layer];bg.frame=r;bg.masksToBounds=YES;
+    CGColorRef fill=rgba([d[@"background"] isKindOfClass:NSString.class]?d[@"background"]:@"00000000");
+    bg.backgroundColor=fill;CGColorRelease(fill);
+    // Rasterize before export. Headless Core Animation need not run a display pass.
+    CTFontRef font=CTFontCreateWithName(CFSTR("PingFangSC-Semibold"),size,NULL);
+    CGColorRef color=rgba([d[@"color"] isKindOfClass:NSString.class]?d[@"color"]:@"ffffff");
+    NSDictionary *attr=@{(__bridge NSString *)kCTFontAttributeName:(__bridge id)font,
+                         (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color};
+    NSAttributedString *a=[[NSAttributedString alloc] initWithString:d[@"text"] attributes:attr];
+    CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
+    CGFloat ascent=0,descent=0;
+    CGFloat w=CTLineGetTypographicBounds(line,&ascent,&descent,NULL);
+    CGFloat k=MIN(1.,MIN(r.size.width/MAX(w+3,1),r.size.height/MAX(ascent+descent+2,1)));
+    CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx=CGBitmapContextCreate(NULL,ceil(r.size.width),ceil(r.size.height),8,0,space,kCGImageAlphaPremultipliedLast);
+    CGColorSpaceRelease(space);
+    CGContextScaleCTM(ctx,k,k);
+    CGContextSetTextPosition(ctx,(r.size.width/k-w)/2,(r.size.height/k-ascent+descent)/2);
+    CTLineDraw(line,ctx);
+    CGImageRef img=CGBitmapContextCreateImage(ctx);
+    bg.contents=(__bridge id)img;
+    CGImageRelease(img);CGContextRelease(ctx);CFRelease(line);CGColorRelease(color);CFRelease(font);
+    bg.opacity=0;
+    CAKeyframeAnimation *anim=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+    double f=(double)num(d,@"fade")/num(d,@"frames");
+    anim.values=f>0?@[@0,@1,@1,@0]:@[@1,@1];
+    anim.keyTimes=f>0?@[@0,@(f),@(1-f),@1]:@[@0,@1];
+    anim.beginTime=AVCoreAnimationBeginTimeAtZero+(double)num(d,@"at")/fps;
+    anim.duration=(double)num(d,@"frames")/fps;
+    anim.removedOnCompletion=NO;
+    [bg addAnimation:anim forKey:@"text"];
+    return bg;
+}
+#define T(x) CMTimeMake((x),fps)
+#define R(x,d) CMTimeRangeMake(T(x),T(d))
+static NSDictionary *work(NSDictionary *request){
+    if(request[@"src"])return metadata(loadAsset(request[@"src"]));
+    NSDictionary *p=request[@"plan"];
+    int fps=num(p,@"fps"),n=num(p,@"frames");
+    CGSize canvas=CGSizeMake(num(p,@"width"),num(p,@"height"));
+    AVMutableComposition *movie=[AVMutableComposition composition];
+    NSMutableArray *mix=[NSMutableArray array],*visual=[NSMutableArray array],*titles=[NSMutableArray array];
+    NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
+    NSMutableDictionary *pool=[NSMutableDictionary dictionary];
+    NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
+    for(NSUInteger i=0;i<all.count;i++){
+        NSDictionary *d=all[i];NSString *name=d[@"id"];
+        if([d[@"text"] isKindOfClass:NSString.class]){[titles addObject:d];continue;}
+        BOOL main=d[@"src"]!=nil,audioOnly=[d[@"audio"] isKindOfClass:NSString.class];
+        NSString *path=main?d[@"src"]:(audioOnly?d[@"audio"]:d[@"video"]);
+        AVURLAsset *asset=pool[path];
+        if(!asset){asset=loadAsset(path);pool[path]=asset;}
+        int at=num(d,@"at"),length=num(d,@"frames"),take=main?num(d,@"take"):length,start=num(d,@"start");
+        int fi=main?num(d,@"dissolve"):num(d,@"fade");
+        int fo=main?(i+1<[p[@"clips"] count]?num(all[i+1],@"dissolve"):0):fi;
+        AVAssetTrack *v=[asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
+        AVAssetTrack *a=[asset tracksWithMediaType:AVMediaTypeAudio].firstObject;
+        AVAssetTrack *primary=audioOnly?a:v;
+        if(!primary||!CMTIME_IS_NUMERIC(primary.timeRange.duration))
+            return fail([name stringByAppendingString:audioOnly?@": missing audio":@": missing video"]);
+        CMTimeRange segment=R(start,take);
+        CMTime limit=CMTimeRangeGetEnd(primary.timeRange);
+        if(CMTimeCompare(CMTimeRangeGetEnd(segment),limit)>0){
+            double over=CMTimeGetSeconds(CMTimeSubtract(CMTimeRangeGetEnd(segment),limit));
+            if(over>.0001||CMTimeCompare(segment.start,limit)>=0)return fail([NSString stringWithFormat:@"%@: source ends at %.6fs, requested %.6fs",name,CMTimeGetSeconds(limit),(double)(start+take)/fps]);
+            segment.duration=CMTimeSubtract(limit,segment.start);
+        }
+        NSError *err=nil;
+        if(!audioOnly){
+            if(v.naturalSize.width<=0||v.naturalSize.height<=0)return fail(@"invalid track dimensions");
+            AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
+            if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
+            if(CMTimeCompare(segment.duration,T(length))) [vt scaleTimeRange:CMTimeRangeMake(T(at),segment.duration) toDuration:T(length)];
+            CGRect r=main?(CGRect){CGPointZero,canvas}:box(d[@"rect"],canvas);
+            CGAffineTransform t0=fit(v,r,d[@"from"],!main),t1=fit(v,r,d[@"to"],!main);
+            AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
+            if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
+            else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
+            // One alpha ramp, over an opaque lower clip. Fading both causes a dark dip.
+            if(fi)[li setOpacityRampFromStartOpacity:0 toEndOpacity:1 timeRange:R(at,fi)];
+            if(fo&&!main)[li setOpacityRampFromStartOpacity:1 toEndOpacity:0 timeRange:R(at+length-fo,fo)];
+            [visual addObject:@{@"a":@(at),@"b":@(at+length),@"li":li}];
+            [cuts addObject:@(at)];[cuts addObject:@(at+length)];
+        }
+        float gain=[d[@"gain"] floatValue];
+        if(a&&(main||audioOnly)&&gain>0){
+            CMTimeRange ar=CMTimeRangeGetIntersection(segment,a.timeRange);
+            if(!CMTIMERANGE_IS_EMPTY(ar)&&CMTIMERANGE_IS_VALID(ar)){
+                AVMutableCompositionTrack *au=[movie addMutableTrackWithMediaType:AVMediaTypeAudio preferredTrackID:kCMPersistentTrackID_Invalid];
+                CMTime dst=CMTimeAdd(T(at),CMTimeMultiplyByRatio(CMTimeSubtract(ar.start,segment.start),length,take));
+                if(!au||![au insertTimeRange:ar ofTrack:a atTime:dst error:&err])return fail(err.localizedDescription?:@"audio insert failed");
+                if(length!=take)[au scaleTimeRange:CMTimeRangeMake(dst,ar.duration) toDuration:CMTimeMultiplyByRatio(ar.duration,length,take)];
+                AVMutableAudioMixInputParameters *m=[AVMutableAudioMixInputParameters audioMixInputParametersWithTrack:au];
+                if(fi)[m setVolumeRampFromStartVolume:0 toEndVolume:gain timeRange:R(at,fi)];
+                else [m setVolume:gain atTime:T(at)];
+                if(fo)[m setVolumeRampFromStartVolume:gain toEndVolume:0 timeRange:R(at+length-fo,fo)];
+                [mix addObject:m];
+            }else if(audioOnly)return fail([name stringByAppendingString:@": empty audio range"]);
+        }
+    }
+    if(!request[@"out"])return @{@"ok":@YES};
+    AVMutableVideoComposition *video=[AVMutableVideoComposition videoComposition];
+    video.renderSize=canvas;video.frameDuration=T(1);
+    NSArray *boundaries=[cuts.allObjects sortedArrayUsingSelector:@selector(compare:)];
+    NSMutableArray *instructions=[NSMutableArray array];
+    for(NSUInteger j=1;j<boundaries.count;j++){
+        int lo=[boundaries[j-1] intValue],hi=[boundaries[j] intValue];
+        AVMutableVideoCompositionInstruction *part=[AVMutableVideoCompositionInstruction videoCompositionInstruction];
+        part.timeRange=R(lo,hi-lo);
+        NSMutableArray *active=[NSMutableArray array];
+        for(NSDictionary *d in [visual reverseObjectEnumerator])
+            if(num(d,@"a")<=lo&&num(d,@"b")>=hi)[active addObject:d[@"li"]];
+        part.layerInstructions=active;
+        [instructions addObject:part];
+    }
+    video.instructions=instructions;
+    if(titles.count){
+        [CATransaction begin];[CATransaction setDisableActions:YES];
+        CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
+        [root addSublayer:base];
+        for(NSDictionary *d in titles)[root addSublayer:title(d,canvas,fps)];
+        video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
+        [CATransaction commit];
+    }
+    AVAssetExportSession *s=[[AVAssetExportSession alloc] initWithAsset:movie presetName:AVAssetExportPresetHighestQuality];
+    if(!s||![s.supportedFileTypes containsObject:AVFileTypeMPEG4])return fail(@"MP4 export unavailable");
+    s.outputURL=[NSURL fileURLWithPath:request[@"out"]];s.outputFileType=AVFileTypeMPEG4;
+    s.videoComposition=video;s.timeRange=R(0,n);
+    if(mix.count){AVMutableAudioMix *am=[AVMutableAudioMix audioMix];am.inputParameters=mix;s.audioMix=am;}
+    dispatch_semaphore_t done=dispatch_semaphore_create(0);
+    [s exportAsynchronouslyWithCompletionHandler:^{dispatch_semaphore_signal(done);}];
+    dispatch_semaphore_wait(done,DISPATCH_TIME_FOREVER);
+    if(s.status!=AVAssetExportSessionStatusCompleted){
+        return fail([NSString stringWithFormat:@"%@ %@",s.error,s.error.userInfo[NSUnderlyingErrorKey]?:@""]);
+    }
+    NSDictionary *info=metadata(loadAsset(request[@"out"]));
+    if(![info[@"video"] boolValue]||[info[@"width"] intValue]!=canvas.width||[info[@"height"] intValue]!=canvas.height||
+       fabs([info[@"seconds"] doubleValue]-(double)n/fps)>0.5/fps|| (mix.count&&![info[@"audio"] boolValue]))
+        return fail([NSString stringWithFormat:@"unexpected export metadata: %@",info]);
+    return info;
+}
+char *fc_native(const char *input){
+    @autoreleasepool{
+        @try{
+            NSDictionary *req=[NSJSONSerialization JSONObjectWithData:[NSData dataWithBytes:input length:strlen(input)] options:0 error:nil];
+            NSDictionary *out=work(req);
+            NSData *data=[NSJSONSerialization dataWithJSONObject:out options:0 error:nil];
+            if(!data)return NULL;
+            return strndup(data.bytes,data.length);
+        }@catch(NSException *ex){
+            NSData *data=[NSJSONSerialization dataWithJSONObject:fail(ex.reason) options:0 error:nil];
+            return strndup(data.bytes,data.length);
+        }
+    }
+}
