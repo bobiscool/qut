@@ -265,3 +265,32 @@ fn run(args: &[String]) -> Res<Value> {
         [a, s, o] if a == "render" => {
             export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
         }
+        [a, s, e, o] if a == "patch" => {
+            let src = at(s);
+            let out = at(o);
+            check(
+                out.parent() == src.parent() && src != out,
+                "write a new file next to the project",
+            )?;
+            let mut doc = read(&src)?;
+            let patch = read(&at(e))?;
+            for (id, op) in patch.as_object().ok_or("expected {id:{field:value}}")? {
+                let mut found = false;
+                for field in ["clips", "layers"] {
+                    for c in doc
+                        .get_mut(field)
+                        .and_then(Value::as_array_mut)
+                        .into_iter()
+                        .flatten()
+                    {
+                        if c["id"] == *id {
+                            for (k, v) in op.as_object().ok_or("invalid update")? {
+                                check(k != "id", "ids are immutable")?;
+                                c[k] = v.clone();
+                            }
+                            found = true;
+                        }
+                    }
+                }
+                check(found, &format!("unknown id: {id}"))?;
+            }
