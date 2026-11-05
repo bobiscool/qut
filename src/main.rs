@@ -301,3 +301,15 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             Ok(json!({"project":out,"frames":v["frames"]}))
         }
+        [a, d, files @ ..] if a == "review" && !files.is_empty() => {
+            let dir = at(d);
+            let mut versions = vec![];
+            for s in files {
+                let file = at(s);
+                let v = plan(read(&file)?, file.parent().unwrap())?;
+                versions.push(json!({"name":file.file_stem(),"plan":v}));
+            }
+            fs::create_dir(&dir).map_err(|e| e.to_string())?;
+            for (i, version) in versions.iter().enumerate() {
+                export(&version["plan"], &dir.join(format!("{}.mp4", i + 1)))?;
+            }
