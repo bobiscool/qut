@@ -37,6 +37,46 @@ static CGColorRef rgba(NSString *hex){
     if(hex.length==6)c=(c<<8)|255;
     return CGColorCreateGenericRGB(((c>>24)&255)/255.,((c>>16)&255)/255.,((c>>8)&255)/255.,(c&255)/255.);
 }
+static CGImageRef readImage(NSString *path,int cap){
+    CGImageSourceRef src=CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL);
+    if(!src)return NULL;
+    NSDictionary *opt=@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,
+        (__bridge id)kCGImageSourceCreateThumbnailWithTransform:@YES,
+        (__bridge id)kCGImageSourceThumbnailMaxPixelSize:@(cap)};
+    CGImageRef img=CGImageSourceCreateThumbnailAtIndex(src,0,(__bridge CFDictionaryRef)opt);
+    CFRelease(src);return img;
+}
+static NSDictionary *sheet(AVAsset *a,NSString *file){
+    NSDictionary *info=metadata(a);
+    if(![info[@"video"] boolValue])return fail(@"sheet requires video");
+    AVAssetImageGenerator *gen=[[AVAssetImageGenerator alloc]initWithAsset:a];
+    gen.appliesPreferredTrackTransform=YES;
+    gen.maximumSize=CGSizeMake(480,480);
+    gen.requestedTimeToleranceBefore=gen.requestedTimeToleranceAfter=kCMTimeZero;
+    double aspect=[info[@"width"] doubleValue]/MAX(1,[info[@"height"] doubleValue]);
+    int w=MIN(400,MAX(1,round(400*aspect))),h=MIN(400,MAX(1,round(400/aspect)));
+    CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx=CGBitmapContextCreate(NULL,w*3,h*3,8,0,space,kCGImageAlphaNoneSkipLast);
+    CGColorSpaceRelease(space);
+    NSMutableArray *times=[NSMutableArray array];
+    for(int i=0;i<9;i++){
+        CMTime at=CMTimeMakeWithSeconds(CMTimeGetSeconds(a.duration)*(2*i+1)/18.,60000);
+        CMTime actual;NSError *e=nil;
+        CGImageRef img=[gen copyCGImageAtTime:at actualTime:&actual error:&e];
+        if(!img){CGContextRelease(ctx);return fail(e.localizedDescription);}
+        CGContextDrawImage(ctx,CGRectMake((i%3)*w,(2-i/3)*h,w,h),img);
+        [times addObject:@(CMTimeGetSeconds(actual))];CGImageRelease(img);
+    }
+    CGImageRef full=CGBitmapContextCreateImage(ctx);CGContextRelease(ctx);
+    NSMutableData *buf=[NSMutableData data];
+    CGImageDestinationRef dst=CGImageDestinationCreateWithData((__bridge CFMutableDataRef)buf,CFSTR("public.jpeg"),1,NULL);
+    CGImageDestinationAddImage(dst,full,NULL);
+    BOOL good=CGImageDestinationFinalize(dst);
+    CFRelease(dst);CGImageRelease(full);
+    NSError *e=nil;
+    if(!good||![buf writeToFile:file options:NSDataWritingWithoutOverwriting error:&e])return fail(e.localizedDescription?:@"cannot save sheet");
+    return @{@"file":file,@"seconds":times};
+}
 static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGRect r=box(d[@"rect"],canvas);
     r.origin.y=canvas.height-CGRectGetMaxY(r);
