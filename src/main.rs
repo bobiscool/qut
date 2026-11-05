@@ -313,3 +313,15 @@ fn run(args: &[String]) -> Res<Value> {
             for (i, version) in versions.iter().enumerate() {
                 export(&version["plan"], &dir.join(format!("{}.mp4", i + 1)))?;
             }
+            // Do not embed local file names or paths to the source assets in review links.
+            for ver in &mut versions {
+                for kind in ["clips", "layers"] {
+                    for c in ver["plan"][kind].as_array_mut().unwrap() {
+                        for k in ["src", "audio", "video"] {
+                            if c[k].is_string() {
+                                c[k] = json!(true);
+                            }
+                        }
+                    }
+                }
+            }
