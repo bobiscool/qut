@@ -80,8 +80,15 @@ static NSDictionary *sheet(AVAsset *a,NSString *file){
 static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGRect r=box(d[@"rect"],canvas);
     r.origin.y=canvas.height-CGRectGetMaxY(r);
-    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
     CALayer *bg=[CALayer layer];bg.frame=r;bg.masksToBounds=YES;
+    if([d[@"image"] isKindOfClass:NSString.class]){
+        CGImageRef picture=readImage(d[@"image"],MAX(canvas.width,canvas.height));
+        if(!picture)return nil;
+        bg.contents=(__bridge id)picture;bg.contentsGravity=kCAGravityResizeAspect;
+        CGImageRelease(picture);
+    }else{
+    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
+
     CGColorRef fill=rgba([d[@"background"] isKindOfClass:NSString.class]?d[@"background"]:@"00000000");
     bg.backgroundColor=fill;CGColorRelease(fill);
     // Rasterize before export. Headless Core Animation need not run a display pass.
