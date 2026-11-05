@@ -1,3 +1,4 @@
+#import <ImageIO/ImageIO.h>
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
