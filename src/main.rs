@@ -325,3 +325,15 @@ fn run(args: &[String]) -> Res<Value> {
                     }
                 }
             }
+            let data = json!(versions).to_string().replace('<', "\\u003c");
+            create_file(
+                &dir.join("index.html"),
+                include_str!("review.html")
+                    .replace("__VERSIONS__", &data)
+                    .as_bytes(),
+            )?;
+            Ok(json!({"review":dir.join("index.html"),"versions":files.len()}))
+        }
+        _ => Err("invalid arguments, run qut help".into()),
+    }
+}
