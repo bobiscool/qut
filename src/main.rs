@@ -294,3 +294,10 @@ fn run(args: &[String]) -> Res<Value> {
                 }
                 check(found, &format!("unknown id: {id}"))?;
             }
+            let v = plan(doc.clone(), src.parent().unwrap())?;
+            create_file(
+                &out,
+                &serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?,
+            )?;
+            Ok(json!({"project":out,"frames":v["frames"]}))
+        }
