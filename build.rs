@@ -28,6 +28,7 @@ fn main() {
         "CoreGraphics",
         "QuartzCore",
         "CoreText",
+        "ImageIO",
     ] {
         println!("cargo:rustc-link-lib=framework={f}");
     }
