@@ -337,3 +337,13 @@ fn run(args: &[String]) -> Res<Value> {
         _ => Err("invalid arguments, run qut help".into()),
     }
 }
+fn main() {
+    let r = run(&env::args().skip(1).collect::<Vec<_>>());
+    match r {
+        Ok(v) => println!("{}", json!({"ok":true,"data":v})),
+        Err(e) => {
+            println!("{}", json!({"ok":false,"error":e}));
+            process::exit(1)
+        }
+    }
+}
