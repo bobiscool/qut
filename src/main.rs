@@ -214,18 +214,18 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             "audio has no rect",
         )?;
         if l.audio.is_none() {
-            let [x, y, w, h] = l
-                .rect
-                .ok_or("visual layer needs rect [left,top,width,height]")?;
-            check(
-                x >= 0.
-                    && y >= 0.
-                    && w > 0.
-                    && h > 0.
-                    && x + w <= 1.00000001
-                    && y + h <= 1.00000001,
-                "rect must fit canvas",
-            )?;
+            for rect in [l.rect, l.end_rect.or(l.rect)] {
+                let [x, y, w, h] = rect.ok_or("visual layer needs rect [left,top,width,height]")?;
+                check(
+                    x >= 0.
+                        && y >= 0.
+                        && w * p.width as f64 >= 1.
+                        && h * p.height as f64 >= 1.
+                        && x + w <= 1.00000001
+                        && y + h <= 1.00000001,
+                    "rect must fit canvas",
+                )?;
+            }
         }
         if let Some(text) = &l.text {
             check(
