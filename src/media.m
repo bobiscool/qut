@@ -132,6 +132,16 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     anim.duration=(double)num(d,@"frames")/fps;
     anim.removedOnCompletion=NO;
     [bg addAnimation:anim forKey:@"text"];
+    if([d[@"end_rect"] isKindOfClass:NSArray.class]){
+        CGRect z=box(d[@"end_rect"],canvas);
+        CGPoint dest=CGPointMake(CGRectGetMidX(z),canvas.height-CGRectGetMidY(z));
+        CABasicAnimation *move=[CABasicAnimation animationWithKeyPath:@"position"];
+        move.fromValue=[NSValue valueWithPoint:bg.position];move.toValue=[NSValue valueWithPoint:dest];
+        CABasicAnimation *scale=[CABasicAnimation animationWithKeyPath:@"transform"];
+        scale.fromValue=[NSValue valueWithCATransform3D:CATransform3DIdentity];
+        scale.toValue=[NSValue valueWithCATransform3D:CATransform3DMakeScale(z.size.width/r.size.width,z.size.height/r.size.height,1)];
+        for(CABasicAnimation *a in @[move,scale]){a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
+    }
     return bg;
 }
 #define T(x) CMTimeMake((x),fps)
