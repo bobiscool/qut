@@ -46,6 +46,10 @@ struct Clip {
     frames: i32,
     take: Option<i32>,
     #[serde(default)]
+    freeze: bool,
+    #[serde(default)]
+    mirror: bool,
+    #[serde(default)]
     dissolve: i32,
     #[serde(default = "one")]
     gain: f64,
