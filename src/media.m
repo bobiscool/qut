@@ -147,6 +147,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
 #define T(x) CMTimeMake((x),fps)
 #define R(x,d) CMTimeRangeMake(T(x),T(d))
 static NSDictionary *work(NSDictionary *request){
+    if(request[@"sheet"])return sheet(loadAsset(request[@"src"]),request[@"sheet"]);
     if(request[@"src"])return metadata(loadAsset(request[@"src"]));
     NSDictionary *p=request[@"plan"];
     int fps=num(p,@"fps"),n=num(p,@"frames");
@@ -158,6 +159,11 @@ static NSDictionary *work(NSDictionary *request){
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
+        if([d[@"image"] isKindOfClass:NSString.class]){
+            CGImageRef thumb=readImage(d[@"image"],32);
+            if(!thumb)return fail([name stringByAppendingString:@": unreadable image"]);
+            CGImageRelease(thumb);[titles addObject:d];continue;
+        }
         if([d[@"text"] isKindOfClass:NSString.class]){[titles addObject:d];continue;}
         BOOL main=d[@"src"]!=nil,audioOnly=[d[@"audio"] isKindOfClass:NSString.class];
         NSString *path=main?d[@"src"]:(audioOnly?d[@"audio"]:d[@"video"]);
