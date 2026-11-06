@@ -73,6 +73,8 @@ struct Layer {
     gain: f64,
     audio: Option<String>,
     video: Option<String>,
+    image: Option<String>,
+    end_rect: Option<[f64; 4]>,
     text: Option<String>,
     rect: Option<[f64; 4]>,
     size: Option<i32>,
