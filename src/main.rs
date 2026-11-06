@@ -125,7 +125,15 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
     let valid_range = |s: i32, n: i32| (0..limit).contains(&s) && (1..=limit).contains(&n);
     for c in &p.clips {
         let id = &c.id;
-        let take = c.take.unwrap_or(c.frames);
+        check(
+            !c.freeze || c.take.is_none(),
+            "freeze is incompatible with take",
+        )?;
+        let take = if c.freeze {
+            1
+        } else {
+            c.take.unwrap_or(c.frames)
+        };
         check(
             valid_range(c.start, take)
                 && valid_range(0, c.frames)
@@ -135,7 +143,7 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             &format!("{id}: invalid duration, gain or transition overlap"),
         )?;
         check(
-            (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
+            c.freeze || (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
             &format!("{id}: playback speed outside 0.125..8"),
         )?;
         let at = end - c.dissolve;
@@ -153,6 +161,9 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         v["at"] = json!(at);
         v["src"] = json!(media(dir, &c.src)?);
         v["take"] = json!(take);
+        if c.freeze {
+            v["gain"] = json!(0.);
+        }
         v["to"] = json!(c.to.unwrap_or(c.from));
         clips.push(v);
         end = at + c.frames;
