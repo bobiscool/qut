@@ -191,8 +191,12 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             &format!("{id}: outside timeline or invalid fade/gain"),
         )?;
         check(
-            l.audio.is_some() as u8 + l.video.is_some() as u8 + l.text.is_some() as u8 == 1,
-            &format!("{id}: expected exactly one audio, video or text"),
+            l.image.is_some() as u8
+                + l.audio.is_some() as u8
+                + l.video.is_some() as u8
+                + l.text.is_some() as u8
+                == 1,
+            &format!("{id}: expected exactly one audio, video, image or text"),
         )?;
         let mut v = json!(l);
         v["at"] = json!(at);
@@ -202,6 +206,13 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         if let Some(src) = &l.video {
             v["video"] = json!(media(dir, src)?);
         }
+        if let Some(img) = &l.image {
+            v["image"] = json!(media(dir, img)?);
+        }
+        check(
+            l.audio.is_none() || (l.end_rect.is_none() && l.rect.is_none()),
+            "audio has no rect",
+        )?;
         if l.audio.is_none() {
             let [x, y, w, h] = l
                 .rect
