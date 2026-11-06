@@ -46,6 +46,10 @@ struct Clip {
     frames: i32,
     take: Option<i32>,
     #[serde(default)]
+    freeze: bool,
+    #[serde(default)]
+    mirror: bool,
+    #[serde(default)]
     dissolve: i32,
     #[serde(default = "one")]
     gain: f64,
@@ -69,6 +73,8 @@ struct Layer {
     gain: f64,
     audio: Option<String>,
     video: Option<String>,
+    image: Option<String>,
+    end_rect: Option<[f64; 4]>,
     text: Option<String>,
     rect: Option<[f64; 4]>,
     size: Option<i32>,
@@ -119,7 +125,15 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
     let valid_range = |s: i32, n: i32| (0..limit).contains(&s) && (1..=limit).contains(&n);
     for c in &p.clips {
         let id = &c.id;
-        let take = c.take.unwrap_or(c.frames);
+        check(
+            !c.freeze || c.take.is_none(),
+            "freeze is incompatible with take",
+        )?;
+        let take = if c.freeze {
+            1
+        } else {
+            c.take.unwrap_or(c.frames)
+        };
         check(
             valid_range(c.start, take)
                 && valid_range(0, c.frames)
@@ -129,7 +143,7 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             &format!("{id}: invalid duration, gain or transition overlap"),
         )?;
         check(
-            (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
+            c.freeze || (0.125..=8.).contains(&(take as f64 / c.frames as f64)),
             &format!("{id}: playback speed outside 0.125..8"),
         )?;
         let at = end - c.dissolve;
@@ -147,6 +161,9 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         v["at"] = json!(at);
         v["src"] = json!(media(dir, &c.src)?);
         v["take"] = json!(take);
+        if c.freeze {
+            v["gain"] = json!(0.);
+        }
         v["to"] = json!(c.to.unwrap_or(c.from));
         clips.push(v);
         end = at + c.frames;
@@ -174,8 +191,12 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
             &format!("{id}: outside timeline or invalid fade/gain"),
         )?;
         check(
-            l.audio.is_some() as u8 + l.video.is_some() as u8 + l.text.is_some() as u8 == 1,
-            &format!("{id}: expected exactly one audio, video or text"),
+            l.image.is_some() as u8
+                + l.audio.is_some() as u8
+                + l.video.is_some() as u8
+                + l.text.is_some() as u8
+                == 1,
+            &format!("{id}: expected exactly one audio, video, image or text"),
         )?;
         let mut v = json!(l);
         v["at"] = json!(at);
@@ -185,19 +206,26 @@ fn compile(p: Project, dir: &Path) -> Res<Value> {
         if let Some(src) = &l.video {
             v["video"] = json!(media(dir, src)?);
         }
+        if let Some(img) = &l.image {
+            v["image"] = json!(media(dir, img)?);
+        }
+        check(
+            l.audio.is_none() || (l.end_rect.is_none() && l.rect.is_none()),
+            "audio has no rect",
+        )?;
         if l.audio.is_none() {
-            let [x, y, w, h] = l
-                .rect
-                .ok_or("visual layer needs rect [left,top,width,height]")?;
-            check(
-                x >= 0.
-                    && y >= 0.
-                    && w > 0.
-                    && h > 0.
-                    && x + w <= 1.00000001
-                    && y + h <= 1.00000001,
-                "rect must fit canvas",
-            )?;
+            for rect in [l.rect, l.end_rect.or(l.rect)] {
+                let [x, y, w, h] = rect.ok_or("visual layer needs rect [left,top,width,height]")?;
+                check(
+                    x >= 0.
+                        && y >= 0.
+                        && w * p.width as f64 >= 1.
+                        && h * p.height as f64 >= 1.
+                        && x + w <= 1.00000001
+                        && y + h <= 1.00000001,
+                    "rect must fit canvas",
+                )?;
+            }
         }
         if let Some(text) = &l.text {
             check(
@@ -257,11 +285,18 @@ fn run(args: &[String]) -> Res<Value> {
     let at = |s: &String| cwd.join(s);
     match args {
         [] => Ok(
-            json!({"commands":["help","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
         [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s, o] if a == "sheet" => {
+            check(
+                o.ends_with(".jpg") && !at(o).exists(),
+                "expected a new .jpg path",
+            )?;
+            native(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
+        }
         [a, s, o] if a == "render" => {
             export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
         }
@@ -317,7 +352,7 @@ fn run(args: &[String]) -> Res<Value> {
             for ver in &mut versions {
                 for kind in ["clips", "layers"] {
                     for c in ver["plan"][kind].as_array_mut().unwrap() {
-                        for k in ["src", "audio", "video"] {
+                        for k in ["src", "audio", "video", "image"] {
                             if c[k].is_string() {
                                 c[k] = json!(true);
                             }

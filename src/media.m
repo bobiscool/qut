@@ -1,3 +1,4 @@
+#import <ImageIO/ImageIO.h>
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/QuartzCore.h>
 #import <CoreText/CoreText.h>
@@ -36,11 +37,58 @@ static CGColorRef rgba(NSString *hex){
     if(hex.length==6)c=(c<<8)|255;
     return CGColorCreateGenericRGB(((c>>24)&255)/255.,((c>>16)&255)/255.,((c>>8)&255)/255.,(c&255)/255.);
 }
+static CGImageRef readImage(NSString *path,int cap){
+    CGImageSourceRef src=CGImageSourceCreateWithURL((__bridge CFURLRef)[NSURL fileURLWithPath:path],NULL);
+    if(!src)return NULL;
+    NSDictionary *opt=@{(__bridge id)kCGImageSourceCreateThumbnailFromImageAlways:@YES,
+        (__bridge id)kCGImageSourceCreateThumbnailWithTransform:@YES,
+        (__bridge id)kCGImageSourceThumbnailMaxPixelSize:@(cap)};
+    CGImageRef img=CGImageSourceCreateThumbnailAtIndex(src,0,(__bridge CFDictionaryRef)opt);
+    CFRelease(src);return img;
+}
+static NSDictionary *sheet(AVAsset *a,NSString *file){
+    NSDictionary *info=metadata(a);
+    if(![info[@"video"] boolValue])return fail(@"sheet requires video");
+    AVAssetImageGenerator *gen=[[AVAssetImageGenerator alloc]initWithAsset:a];
+    gen.appliesPreferredTrackTransform=YES;
+    gen.maximumSize=CGSizeMake(480,480);
+    gen.requestedTimeToleranceBefore=gen.requestedTimeToleranceAfter=kCMTimeZero;
+    double aspect=[info[@"width"] doubleValue]/MAX(1,[info[@"height"] doubleValue]);
+    int w=MIN(400,MAX(1,round(400*aspect))),h=MIN(400,MAX(1,round(400/aspect)));
+    CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
+    CGContextRef ctx=CGBitmapContextCreate(NULL,w*3,h*3,8,0,space,kCGImageAlphaNoneSkipLast);
+    CGColorSpaceRelease(space);
+    NSMutableArray *times=[NSMutableArray array];
+    for(int i=0;i<9;i++){
+        CMTime at=CMTimeMakeWithSeconds(CMTimeGetSeconds(a.duration)*(2*i+1)/18.,60000);
+        CMTime actual;NSError *e=nil;
+        CGImageRef img=[gen copyCGImageAtTime:at actualTime:&actual error:&e];
+        if(!img){CGContextRelease(ctx);return fail(e.localizedDescription);}
+        CGContextDrawImage(ctx,CGRectMake((i%3)*w,(2-i/3)*h,w,h),img);
+        [times addObject:@(CMTimeGetSeconds(actual))];CGImageRelease(img);
+    }
+    CGImageRef full=CGBitmapContextCreateImage(ctx);CGContextRelease(ctx);
+    NSMutableData *buf=[NSMutableData data];
+    CGImageDestinationRef dst=CGImageDestinationCreateWithData((__bridge CFMutableDataRef)buf,CFSTR("public.jpeg"),1,NULL);
+    CGImageDestinationAddImage(dst,full,NULL);
+    BOOL good=CGImageDestinationFinalize(dst);
+    CFRelease(dst);CGImageRelease(full);
+    NSError *e=nil;
+    if(!good||![buf writeToFile:file options:NSDataWritingWithoutOverwriting error:&e])return fail(e.localizedDescription?:@"cannot save sheet");
+    return @{@"file":file,@"seconds":times};
+}
 static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGRect r=box(d[@"rect"],canvas);
     r.origin.y=canvas.height-CGRectGetMaxY(r);
-    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
     CALayer *bg=[CALayer layer];bg.frame=r;bg.masksToBounds=YES;
+    if([d[@"image"] isKindOfClass:NSString.class]){
+        CGImageRef picture=readImage(d[@"image"],MAX(canvas.width,canvas.height));
+        if(!picture)return nil;
+        bg.contents=(__bridge id)picture;bg.contentsGravity=kCAGravityResizeAspect;
+        CGImageRelease(picture);
+    }else{
+    int size=[d[@"size"] isKindOfClass:NSNumber.class]?num(d,@"size"):36;
+
     CGColorRef fill=rgba([d[@"background"] isKindOfClass:NSString.class]?d[@"background"]:@"00000000");
     bg.backgroundColor=fill;CGColorRelease(fill);
     // Rasterize before export. Headless Core Animation need not run a display pass.
@@ -48,20 +96,33 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGColorRef color=rgba([d[@"color"] isKindOfClass:NSString.class]?d[@"color"]:@"ffffff");
     NSDictionary *attr=@{(__bridge NSString *)kCTFontAttributeName:(__bridge id)font,
                          (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color};
-    NSAttributedString *a=[[NSAttributedString alloc] initWithString:d[@"text"] attributes:attr];
-    CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
-    CGFloat ascent=0,descent=0;
-    CGFloat w=CTLineGetTypographicBounds(line,&ascent,&descent,NULL);
-    CGFloat k=MIN(1.,MIN(r.size.width/MAX(w+3,1),r.size.height/MAX(ascent+descent+2,1)));
+    NSMutableArray *lines=[NSMutableArray array];
+    double w=1,lh=ceil(size*1.35);
+    for (NSString *lineText in [d[@"text"] componentsSeparatedByString:@"\n"]){
+        NSAttributedString *a=[[NSAttributedString alloc] initWithString:lineText attributes:attr];
+        CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
+        w=MAX(w,CTLineGetTypographicBounds(line,NULL,NULL,NULL)+4);
+        [lines addObject:CFBridgingRelease(line)];
+    }
+    CGFloat k=MIN(1.,MIN(r.size.width/w,r.size.height/(lh*lines.count)));
     CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef ctx=CGBitmapContextCreate(NULL,ceil(r.size.width),ceil(r.size.height),8,0,space,kCGImageAlphaPremultipliedLast);
     CGColorSpaceRelease(space);
+    if(!ctx){CGColorRelease(color);CFRelease(font);return nil;}
     CGContextScaleCTM(ctx,k,k);
-    CGContextSetTextPosition(ctx,(r.size.width/k-w)/2,(r.size.height/k-ascent+descent)/2);
-    CTLineDraw(line,ctx);
+    double y=(r.size.height/k+lh*lines.count)*.5-lh*.5;
+    for(id entry in lines){
+        CTLineRef line=(__bridge CTLineRef)entry;
+        CGFloat asc=0,desc=0;
+        CGFloat width=CTLineGetTypographicBounds(line,&asc,&desc,NULL);
+        CGContextSetTextPosition(ctx,(r.size.width/k-width)/2,y-(asc-desc)/2);
+        CTLineDraw(line,ctx);
+        y-=lh;
+    }
     CGImageRef img=CGBitmapContextCreateImage(ctx);
     bg.contents=(__bridge id)img;
-    CGImageRelease(img);CGContextRelease(ctx);CFRelease(line);CGColorRelease(color);CFRelease(font);
+    CGImageRelease(img);CGContextRelease(ctx);CGColorRelease(color);CFRelease(font);
+    }
     bg.opacity=0;
     CAKeyframeAnimation *anim=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
     double f=(double)num(d,@"fade")/num(d,@"frames");
@@ -71,11 +132,22 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     anim.duration=(double)num(d,@"frames")/fps;
     anim.removedOnCompletion=NO;
     [bg addAnimation:anim forKey:@"text"];
+    if([d[@"end_rect"] isKindOfClass:NSArray.class]){
+        CGRect z=box(d[@"end_rect"],canvas);
+        CGPoint dest=CGPointMake(CGRectGetMidX(z),canvas.height-CGRectGetMidY(z));
+        CABasicAnimation *move=[CABasicAnimation animationWithKeyPath:@"position"];
+        move.fromValue=[NSValue valueWithPoint:bg.position];move.toValue=[NSValue valueWithPoint:dest];
+        CABasicAnimation *scale=[CABasicAnimation animationWithKeyPath:@"transform"];
+        scale.fromValue=[NSValue valueWithCATransform3D:CATransform3DIdentity];
+        scale.toValue=[NSValue valueWithCATransform3D:CATransform3DMakeScale(z.size.width/r.size.width,z.size.height/r.size.height,1)];
+        for(CABasicAnimation *a in @[move,scale]){a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
+    }
     return bg;
 }
 #define T(x) CMTimeMake((x),fps)
 #define R(x,d) CMTimeRangeMake(T(x),T(d))
 static NSDictionary *work(NSDictionary *request){
+    if(request[@"sheet"])return sheet(loadAsset(request[@"src"]),request[@"sheet"]);
     if(request[@"src"])return metadata(loadAsset(request[@"src"]));
     NSDictionary *p=request[@"plan"];
     int fps=num(p,@"fps"),n=num(p,@"frames");
@@ -87,6 +159,11 @@ static NSDictionary *work(NSDictionary *request){
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
+        if([d[@"image"] isKindOfClass:NSString.class]){
+            CGImageRef thumb=readImage(d[@"image"],32);
+            if(!thumb)return fail([name stringByAppendingString:@": unreadable image"]);
+            CGImageRelease(thumb);[titles addObject:d];continue;
+        }
         if([d[@"text"] isKindOfClass:NSString.class]){[titles addObject:d];continue;}
         BOOL main=d[@"src"]!=nil,audioOnly=[d[@"audio"] isKindOfClass:NSString.class];
         NSString *path=main?d[@"src"]:(audioOnly?d[@"audio"]:d[@"video"]);
@@ -115,6 +192,11 @@ static NSDictionary *work(NSDictionary *request){
             if(CMTimeCompare(segment.duration,T(length))) [vt scaleTimeRange:CMTimeRangeMake(T(at),segment.duration) toDuration:T(length)];
             CGRect r=main?(CGRect){CGPointZero,canvas}:box(d[@"rect"],canvas);
             CGAffineTransform t0=fit(v,r,d[@"from"],!main),t1=fit(v,r,d[@"to"],!main);
+            if(!main&&[d[@"end_rect"] isKindOfClass:NSArray.class])t1=fit(v,box(d[@"end_rect"],canvas),nil,YES);
+            if([d[@"mirror"] boolValue]){
+                CGAffineTransform mirror=CGAffineTransformMake(-1,0,0,1,canvas.width,0);
+                t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
+            }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
             if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
             else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
@@ -160,7 +242,7 @@ static NSDictionary *work(NSDictionary *request){
         [CATransaction begin];[CATransaction setDisableActions:YES];
         CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
         [root addSublayer:base];
-        for(NSDictionary *d in titles)[root addSublayer:title(d,canvas,fps)];
+        for(NSDictionary *d in titles){CALayer *a=title(d,canvas,fps);if(!a){[CATransaction commit];return fail(@"overlay rasterization failed");}[root addSublayer:a];}
         video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
         [CATransaction commit];
     }

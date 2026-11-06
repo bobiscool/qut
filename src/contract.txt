@@ -5,3 +5,6 @@ Every time is a whole project frame. Project paths are relative to the JSON file
 Clips append in order. take = source duration (defaults to frames). dissolve overlaps the previous clip. Camera = [zoom,normalized focus x,y]. Clip gain 0..1.
 Layers use on=clip ID and signed offset. Choose exactly one of text, audio (file + optional start + gain), video (silent inset + optional start). Visual rect = [left,top,width,height] in normalized canvas coordinates. Fade applies to both ends.
 Patch file example {"B":{"frames":45},"title":{"text":"New title"}}. Writes a new sibling project. Always use new paths.
+Optional per clip: mirror=true reflects the result. freeze=true holds the source frame at start, silently (omit take).
+Layer image instead of video uses an image path with alpha. end_rect animates any visual layer. Text accepts explicit line breaks. Text and images appear above video.
+sheet FILE NEW.jpg -> 3x3 previews and actual times. review NEW_DIR A.json [B.json ...] -> local timeline viewer and rendered MP4s.
