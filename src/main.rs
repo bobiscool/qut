@@ -285,11 +285,18 @@ fn run(args: &[String]) -> Res<Value> {
     let at = |s: &String| cwd.join(s);
     match args {
         [] => Ok(
-            json!({"commands":["help","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
         [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s, o] if a == "sheet" => {
+            check(
+                o.ends_with(".jpg") && !at(o).exists(),
+                "expected a new .jpg path",
+            )?;
+            native(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
+        }
         [a, s, o] if a == "render" => {
             export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
         }
