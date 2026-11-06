@@ -192,6 +192,11 @@ static NSDictionary *work(NSDictionary *request){
             if(CMTimeCompare(segment.duration,T(length))) [vt scaleTimeRange:CMTimeRangeMake(T(at),segment.duration) toDuration:T(length)];
             CGRect r=main?(CGRect){CGPointZero,canvas}:box(d[@"rect"],canvas);
             CGAffineTransform t0=fit(v,r,d[@"from"],!main),t1=fit(v,r,d[@"to"],!main);
+            if(!main&&[d[@"end_rect"] isKindOfClass:NSArray.class])t1=fit(v,box(d[@"end_rect"],canvas),nil,YES);
+            if([d[@"mirror"] boolValue]){
+                CGAffineTransform mirror=CGAffineTransformMake(-1,0,0,1,canvas.width,0);
+                t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
+            }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
             if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
             else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
@@ -237,7 +242,7 @@ static NSDictionary *work(NSDictionary *request){
         [CATransaction begin];[CATransaction setDisableActions:YES];
         CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
         [root addSublayer:base];
-        for(NSDictionary *d in titles)[root addSublayer:title(d,canvas,fps)];
+        for(NSDictionary *d in titles){CALayer *a=title(d,canvas,fps);if(!a){[CATransaction commit];return fail(@"overlay rasterization failed");}[root addSublayer:a];}
         video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
         [CATransaction commit];
     }
