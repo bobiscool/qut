@@ -96,20 +96,33 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     CGColorRef color=rgba([d[@"color"] isKindOfClass:NSString.class]?d[@"color"]:@"ffffff");
     NSDictionary *attr=@{(__bridge NSString *)kCTFontAttributeName:(__bridge id)font,
                          (__bridge NSString *)kCTForegroundColorAttributeName:(__bridge id)color};
-    NSAttributedString *a=[[NSAttributedString alloc] initWithString:d[@"text"] attributes:attr];
-    CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
-    CGFloat ascent=0,descent=0;
-    CGFloat w=CTLineGetTypographicBounds(line,&ascent,&descent,NULL);
-    CGFloat k=MIN(1.,MIN(r.size.width/MAX(w+3,1),r.size.height/MAX(ascent+descent+2,1)));
+    NSMutableArray *lines=[NSMutableArray array];
+    double w=1,lh=ceil(size*1.35);
+    for (NSString *lineText in [d[@"text"] componentsSeparatedByString:@"\n"]){
+        NSAttributedString *a=[[NSAttributedString alloc] initWithString:lineText attributes:attr];
+        CTLineRef line=CTLineCreateWithAttributedString((__bridge CFAttributedStringRef)a);
+        w=MAX(w,CTLineGetTypographicBounds(line,NULL,NULL,NULL)+4);
+        [lines addObject:CFBridgingRelease(line)];
+    }
+    CGFloat k=MIN(1.,MIN(r.size.width/w,r.size.height/(lh*lines.count)));
     CGColorSpaceRef space=CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     CGContextRef ctx=CGBitmapContextCreate(NULL,ceil(r.size.width),ceil(r.size.height),8,0,space,kCGImageAlphaPremultipliedLast);
     CGColorSpaceRelease(space);
+    if(!ctx){CGColorRelease(color);CFRelease(font);return nil;}
     CGContextScaleCTM(ctx,k,k);
-    CGContextSetTextPosition(ctx,(r.size.width/k-w)/2,(r.size.height/k-ascent+descent)/2);
-    CTLineDraw(line,ctx);
+    double y=(r.size.height/k+lh*lines.count)*.5-lh*.5;
+    for(id entry in lines){
+        CTLineRef line=(__bridge CTLineRef)entry;
+        CGFloat asc=0,desc=0;
+        CGFloat width=CTLineGetTypographicBounds(line,&asc,&desc,NULL);
+        CGContextSetTextPosition(ctx,(r.size.width/k-width)/2,y-(asc-desc)/2);
+        CTLineDraw(line,ctx);
+        y-=lh;
+    }
     CGImageRef img=CGBitmapContextCreateImage(ctx);
     bg.contents=(__bridge id)img;
-    CGImageRelease(img);CGContextRelease(ctx);CFRelease(line);CGColorRelease(color);CFRelease(font);
+    CGImageRelease(img);CGContextRelease(ctx);CGColorRelease(color);CFRelease(font);
+    }
     bg.opacity=0;
     CAKeyframeAnimation *anim=[CAKeyframeAnimation animationWithKeyPath:@"opacity"];
     double f=(double)num(d,@"fade")/num(d,@"frames");
