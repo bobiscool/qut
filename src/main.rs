@@ -352,7 +352,7 @@ fn run(args: &[String]) -> Res<Value> {
             for ver in &mut versions {
                 for kind in ["clips", "layers"] {
                     for c in ver["plan"][kind].as_array_mut().unwrap() {
-                        for k in ["src", "audio", "video"] {
+                        for k in ["src", "audio", "video", "image"] {
                             if c[k].is_string() {
                                 c[k] = json!(true);
                             }
