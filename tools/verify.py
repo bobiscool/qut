@@ -24,3 +24,10 @@ def q(*args,ok=True):
     except Exception: raise RuntimeError((args,p.returncode,p.stderr[:250]))
     if (p.returncode==0)!=ok or x['ok']!=ok: raise ValueError((args,str(x)[:350]))
     return x.get('data',x)
+def dump(name,obj):
+    Path(name).write_text(json.dumps(obj,ensure_ascii=False))
+    return name
+def ff(*args):return run('ffmpeg','-nostdin','-v','error',*args)
+def make(clip='red.mp4',n=60,**extra):return dict(id='A',src=clip,frames=n,**extra)
+def project(*clips,layers=None,w=640,h=360,fps=30):
+    return dict(width=w,height=h,fps=fps,clips=list(clips or [make()]),layers=layers or [])
