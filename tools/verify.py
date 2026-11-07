@@ -31,3 +31,12 @@ def ff(*args):return run('ffmpeg','-nostdin','-v','error',*args)
 def make(clip='red.mp4',n=60,**extra):return dict(id='A',src=clip,frames=n,**extra)
 def project(*clips,layers=None,w=640,h=360,fps=30):
     return dict(width=w,height=h,fps=fps,clips=list(clips or [make()]),layers=layers or [])
+def render(name,p,repeat=1):
+    req=dump(name+'.json',p)
+    frames=sum(c['frames']-c.get('dissolve',0) for c in p['clips'])
+    times=[]
+    for i in range(repeat):
+        fn=name+str(i)+'.mp4'
+        t=time.monotonic()
+        q('render',req,fn)
+        times.append(round(time.monotonic()-t,4))
