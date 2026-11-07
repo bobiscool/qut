@@ -69,3 +69,7 @@ def case(f):
     try: f()
     except Exception as e: expect(f.__name__,False,str(e)[:500])
     save()
+print(work,flush=True)
+expect('budget',BIN.stat().st_size<1500000)
+deps=run('otool','-L',BIN).decode().splitlines()[1:]
+expect('system-only',all(line.strip().startswith(('/usr/lib/','/System/Library/')) for line in deps))
