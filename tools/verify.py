@@ -15,3 +15,12 @@ def expect(name,ok,value=None):
     if not ok:
         print('FAIL',name,value,flush=True)
         report['failures'].append(name)
+def run(*cmd):
+    return subprocess.check_output(cmd,timeout=300)
+def q(*args,ok=True):
+    env=dict(os.environ,PATH='/usr/bin:/bin')
+    p=subprocess.run([BIN,*args],capture_output=True,env=env,timeout=240)
+    try: x=json.loads(p.stdout)
+    except Exception: raise RuntimeError((args,p.returncode,p.stderr[:250]))
+    if (p.returncode==0)!=ok or x['ok']!=ok: raise ValueError((args,str(x)[:350]))
+    return x.get('data',x)
