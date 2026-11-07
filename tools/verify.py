@@ -40,3 +40,15 @@ def render(name,p,repeat=1):
         t=time.monotonic()
         q('render',req,fn)
         times.append(round(time.monotonic()-t,4))
+    v=json.loads(run('ffprobe','-v','error','-of','json','-show_streams',fn))['streams']
+    video=next(x for x in v if x['codec_type']=='video')
+    expect(name+'/size',(video['width'],video['height'])==(p['width'],p['height']))
+    expect(name+'/frames',int(video['nb_frames'])==frames,video['nb_frames'])
+    expect(name+'/duration',abs(float(video['duration'])-frames/p['fps'])<.5/p['fps'])
+    if any(a['codec_type']=='audio' for a in v):
+        audio=next(a for a in v if a['codec_type']=='audio')
+        expect(name+'/audio_secs',float(audio['duration'])<=frames/p['fps']+.05,audio['duration'])
+    result=dict(t=times,frames=frames,fps=p['fps'],speed=round(frames/p['fps']/statistics.median(times),2),size=[p['width'],p['height']],bytes=Path(fn).stat().st_size)
+    report['renders'][name]=result
+    print(name,result,flush=True);save()
+    return fn
