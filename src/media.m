@@ -156,6 +156,7 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableArray *mix=[NSMutableArray array],*visual=[NSMutableArray array],*titles=[NSMutableArray array];
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
+    BOOL upsample=NO;
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
@@ -186,6 +187,7 @@ static NSDictionary *work(NSDictionary *request){
         }
         NSError *err=nil;
         if(!audioOnly){
+            if(v.nominalFrameRate*take<fps*length-.001)upsample=YES;
             if(v.naturalSize.width<=0||v.naturalSize.height<=0)return fail(@"invalid track dimensions");
             AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
             if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
