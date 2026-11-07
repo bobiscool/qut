@@ -200,8 +200,7 @@ static NSDictionary *work(NSDictionary *request){
                 t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
             }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
-            if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
-            else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
+            [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
             // One alpha ramp, over an opaque lower clip. Fading both causes a dark dip.
             if(fi)[li setOpacityRampFromStartOpacity:0 toEndOpacity:1 timeRange:R(at,fi)];
             if(fo&&!main)[li setOpacityRampFromStartOpacity:1 toEndOpacity:0 timeRange:R(at+length-fo,fo)];
@@ -226,7 +225,7 @@ static NSDictionary *work(NSDictionary *request){
     }
     if(!request[@"out"])return @{@"ok":@YES};
     AVMutableVideoComposition *video=[AVMutableVideoComposition videoComposition];
-    video.renderSize=canvas;video.frameDuration=T(1);
+    video.renderSize=canvas;video.frameDuration=T(1);video.sourceTrackIDForFrameTiming=kCMPersistentTrackID_Invalid;
     NSArray *boundaries=[cuts.allObjects sortedArrayUsingSelector:@selector(compare:)];
     NSMutableArray *instructions=[NSMutableArray array];
     for(NSUInteger j=1;j<boundaries.count;j++){
