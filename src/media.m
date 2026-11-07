@@ -129,7 +129,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     anim.values=f>0?@[@0,@1,@1,@0]:@[@1,@1];
     anim.keyTimes=f>0?@[@0,@(f),@(1-f),@1]:@[@0,@1];
     anim.beginTime=AVCoreAnimationBeginTimeAtZero+(double)num(d,@"at")/fps;
-    anim.duration=(double)num(d,@"frames")/fps;
+    anim.duration=((double)num(d,@"frames")-.01)/fps;
     anim.removedOnCompletion=NO;
     [bg addAnimation:anim forKey:@"text"];
     if([d[@"end_rect"] isKindOfClass:NSArray.class]){
@@ -140,7 +140,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
         CABasicAnimation *scale=[CABasicAnimation animationWithKeyPath:@"transform"];
         scale.fromValue=[NSValue valueWithCATransform3D:CATransform3DIdentity];
         scale.toValue=[NSValue valueWithCATransform3D:CATransform3DMakeScale(z.size.width/r.size.width,z.size.height/r.size.height,1)];
-        for(CABasicAnimation *a in @[move,scale]){a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
+        for(CABasicAnimation *a in @[move,scale]){a.removedOnCompletion=NO;a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
     }
     return bg;
 }
