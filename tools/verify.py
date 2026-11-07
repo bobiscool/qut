@@ -52,3 +52,12 @@ def render(name,p,repeat=1):
     report['renders'][name]=result
     print(name,result,flush=True);save()
     return fn
+def raw(fn,w=64,h=36):
+    b=ff('-i',fn,'-vf',f'scale={w}:{h}:flags=area','-pix_fmt','rgb24','-fps_mode','passthrough','-f','rawvideo','-')
+    return [b[i:i+w*h*3] for i in range(0,len(b),w*h*3)]
+def pixel(pic,x=32,y=18,w=64):
+    i=3*(x+w*y)
+    return tuple(pic[i:i+3])
+def red(p):return p[0]>200 and p[2]<35
+def blue(p):return p[2]>200 and p[0]<35
+def green(p):return p[1]>100 and max(p[0],p[2])<50
