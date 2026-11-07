@@ -61,3 +61,11 @@ def pixel(pic,x=32,y=18,w=64):
 def red(p):return p[0]>200 and p[2]<35
 def blue(p):return p[2]>200 and p[0]<35
 def green(p):return p[1]>100 and max(p[0],p[2])<50
+def audio(fn):
+    a=array.array('f');a.frombytes(ff('-i',fn,'-vn','-ar','48000','-ac','1','-f','f32le','-'))
+    return a
+def rms(a):return math.sqrt(sum(x*x for x in a)/max(1,len(a)))
+def case(f):
+    try: f()
+    except Exception as e: expect(f.__name__,False,str(e)[:500])
+    save()
