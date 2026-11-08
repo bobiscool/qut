@@ -112,3 +112,7 @@ def geometry():
     f=render('mirror',project(make('双色 2.mp4',mirror=True)))
     p=raw(f)[0]
     expect('mirror/direction',red(pixel(p,50)) and blue(pixel(p,10)))
+    f=render('rotate',project(make('rot.mp4'),w=360,h=640))
+    p=raw(f)[0];expect('rotate/metadata',blue(pixel(p,32,6)) and red(pixel(p,32,30)),[pixel(p,32,6),pixel(p,32,30)])
+    f=render('focus',project(make('双色 2.mp4',**{'from':[1,.9,.5]}),w=360,h=640))
+    expect('portrait/focus',all(blue(pixel(pic)) for pic in raw(f)))
