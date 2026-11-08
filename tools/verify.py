@@ -126,3 +126,8 @@ def layers():
     expect('pip/moves',blue(pixel(pics[7],16,10)) and blue(pixel(pics[44],46,10)))
     expect('png/moves',green(pixel(pics[3],10,4)) and green(pixel(pics[44],55,4)),[pixel(pics[3],10,4),pixel(pics[44],55,4)])
     expect('overlay/gone',all(red(pixel(pics[55],x,y)) for x in range(64) for y in range(36)))
+    def white(pic,y1,y2):return sum(min(pixel(pic,x,y))>160 for x in range(64) for y in range(y1,y2))
+    def glyphs(i):return white(pics[i],18,35)
+    expect('text/both_lines',white(pics[20],18,26)>3 and white(pics[20],26,35)>3,[white(pics[20],18,26),white(pics[20],26,35)])
+    visible=[i for i in range(len(pics)) if glyphs(i)>3]
+    expect('text/window',visible==list(range(10,40)),visible)
