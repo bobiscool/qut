@@ -73,3 +73,11 @@ print(work,flush=True)
 expect('budget',BIN.stat().st_size<1500000)
 deps=run('otool','-L',BIN).decode().splitlines()[1:]
 expect('system-only',all(line.strip().startswith(('/usr/lib/','/System/Library/')) for line in deps))
+for name,freq in [('red',440),('blue',880)]:
+    ff('-f','lavfi','-i',f'color={name}:s=640x360:r=30:d=4','-f','lavfi','-i',f'sine=f={freq}:r=48000:d=4','-c:v','libx264','-g','30','-c:a','aac',name+'.mp4')
+ff('-f','lavfi','-i','color=red:s=640x360:r=30:d=4,drawbox=x=320:y=0:w=320:h=360:color=blue:t=fill','-c:v','libx264','双色 2.mp4')
+ff('-f','lavfi','-i','testsrc2=s=640x360:r=30:d=4','-vf','scale=in_color_matrix=bt601:out_color_matrix=bt709','-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-c:v','libx264','motion.mp4')
+ff('-f','lavfi','-i','color=lime:s=200x100','-frames:v','1','tile.png')
+ff('-f','lavfi','-i','sine=f=550:r=48000:d=2','tone.wav')
+ff('-display_rotation','90','-i','双色 2.mp4','-c','copy','rot.mp4')
+Path('bad.mp4').write_bytes(b'broken')
