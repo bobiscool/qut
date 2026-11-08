@@ -104,3 +104,11 @@ def cuts():
     expect('sheet/count',len(sheet['seconds'])==9 and Path('nine.jpg').stat().st_size>3000)
     jpg=raw('nine.jpg')[0]
     expect('sheet/order',red(pixel(jpg,10,6)) and blue(pixel(jpg,52,30)))
+@case
+def geometry():
+    f=render('pan',project(make('双色 2.mp4',**{'from':[2,0,.5],'to':[2,1,.5]})))
+    pics=raw(f)
+    expect('pan/extremes',red(pixel(pics[0])) and blue(pixel(pics[-1])))
+    f=render('mirror',project(make('双色 2.mp4',mirror=True)))
+    p=raw(f)[0]
+    expect('mirror/direction',red(pixel(p,50)) and blue(pixel(p,10)))
