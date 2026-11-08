@@ -139,3 +139,8 @@ def clocks():
         mae=lambda p,q: sum(abs(u-v) for u,v in zip(p,q))/len(p)
         errors=[mae(pic,src[12+int(i*take/60)]) for i,pic in enumerate(out)]
         expect(k+'/mae',statistics.mean(errors)<4,round(statistics.mean(errors),3))
+    f=render('sync',project(make(gain=0),layers=[dict(id='beep',audio='tone.wav',on='A',offset=15,frames=30,gain=.8,fade=3)]))
+    a=audio(f); env=[rms(a[i:i+480]) for i in range(0,len(a),480)]
+    audible=[i for i,x in enumerate(env) if x>.003]
+    expect('audio/anchor',abs(audible[0]-50)<=2 and abs(audible[-1]-149)<=2,[audible[0],audible[-1]])
+    expect('audio/fade',env[52]<env[57]<env[65] and env[145]<env[142]<env[120])
