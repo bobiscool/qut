@@ -81,3 +81,12 @@ ff('-f','lavfi','-i','color=lime:s=200x100','-frames:v','1','tile.png')
 ff('-f','lavfi','-i','sine=f=550:r=48000:d=2','tone.wav')
 ff('-display_rotation','90','-i','双色 2.mp4','-c','copy','rot.mp4')
 Path('bad.mp4').write_bytes(b'broken')
+@case
+def cuts():
+    p=project(make(n=48),dict(id='B',src='blue.mp4',frames=45))
+    f=render('cut',p); frames=raw(f)
+    expect('cut/every_frame',len(frames)==93 and all((red if i<48 else blue)(pixel(pic)) for i,pic in enumerate(frames)))
+    a=audio(f)
+    def freq(i):
+        x=a[i:i+24000];return 2*sum(u<0<=v for u,v in zip(x,x[1:]))
+    expect('cut/frequencies',abs(freq(12000)-440)<6 and abs(freq(95000)-880)<6,[freq(12000),freq(95000)])
