@@ -144,3 +144,8 @@ def clocks():
     audible=[i for i,x in enumerate(env) if x>.003]
     expect('audio/anchor',abs(audible[0]-50)<=2 and abs(audible[-1]-149)<=2,[audible[0],audible[-1]])
     expect('audio/fade',env[52]<env[57]<env[65] and env[145]<env[142]<env[120])
+@case
+def stress():
+    for fps in (24,25,30,50,60):
+        f=render('rate'+str(fps),project(make(n=fps*2),fps=fps,w=320,h=180))
+        expect(f'fps{fps}/decode',len(raw(f))==fps*2)
