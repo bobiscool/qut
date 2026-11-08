@@ -90,3 +90,13 @@ def cuts():
     def freq(i):
         x=a[i:i+24000];return 2*sum(u<0<=v for u,v in zip(x,x[1:]))
     expect('cut/frequencies',abs(freq(12000)-440)<6 and abs(freq(95000)-880)<6,[freq(12000),freq(95000)])
+    p['clips'][1]['dissolve']=12
+    f=render('mix',p,3); frames=raw(f)
+    errors=[]
+    for i,pic in enumerate(frames):
+        r,g,b=pixel(pic);goal=min(1,max(0,(i-36)/12))*255
+        errors.append(max(abs(b-goal),abs(r-255+goal),g))
+    expect('mix/linear_RGB',max(errors)<12,max(errors))
+    expect('mix/no_dark_frames',min(sum(pixel(pic)) for pic in frames)>238)
+    a=audio(f)
+    expect('mix/no_audio_gap',min(rms(a[j:j+960]) for j in range(0,len(a)-960,960))>.03)
