@@ -116,3 +116,13 @@ def geometry():
     p=raw(f)[0];expect('rotate/metadata',blue(pixel(p,32,6)) and red(pixel(p,32,30)),[pixel(p,32,6),pixel(p,32,30)])
     f=render('focus',project(make('双色 2.mp4',**{'from':[1,.9,.5]}),w=360,h=640))
     expect('portrait/focus',all(blue(pixel(pic)) for pic in raw(f)))
+@case
+def layers():
+    t=dict(id='title',text='试剪 QUT\n第二行',rect=[.1,.5,.8,.45],size=46,on='A',offset=10,frames=30)
+    v=dict(id='inset',video='blue.mp4',rect=[.05,.05,.35,.35],end_rect=[.6,.05,.35,.35],on='A',offset=6,frames=40)
+    img=dict(id='sticker',image='tile.png',rect=[.05,.05,.18,.16],end_rect=[.78,.05,.18,.16],on='A',offset=2,frames=44)
+    p=project(layers=[t,v,img])
+    f=render('overlay',p); pics=raw(f)
+    expect('pip/moves',blue(pixel(pics[7],16,10)) and blue(pixel(pics[44],46,10)))
+    expect('png/moves',green(pixel(pics[3],10,4)) and green(pixel(pics[44],55,4)),[pixel(pics[3],10,4),pixel(pics[44],55,4)])
+    expect('overlay/gone',all(red(pixel(pics[55],x,y)) for x in range(64) for y in range(36)))
