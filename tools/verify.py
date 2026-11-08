@@ -131,3 +131,11 @@ def layers():
     expect('text/both_lines',white(pics[20],18,26)>3 and white(pics[20],26,35)>3,[white(pics[20],18,26),white(pics[20],26,35)])
     visible=[i for i in range(len(pics)) if glyphs(i)>3]
     expect('text/window',visible==list(range(10,40)),visible)
+@case
+def clocks():
+    for k,take in [('slow',30),('fast',90),('hold',0)]:
+        c=make('motion.mp4',60,start=12,**({'take':take} if take else {'freeze':True}))
+        f=render(k,project(c)); out=raw(f); src=raw('motion.mp4')
+        mae=lambda p,q: sum(abs(u-v) for u,v in zip(p,q))/len(p)
+        errors=[mae(pic,src[12+int(i*take/60)]) for i,pic in enumerate(out)]
+        expect(k+'/mae',statistics.mean(errors)<4,round(statistics.mean(errors),3))
