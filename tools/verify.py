@@ -149,3 +149,9 @@ def stress():
     for fps in (24,25,30,50,60):
         f=render('rate'+str(fps),project(make(n=fps*2),fps=fps,w=320,h=180))
         expect(f'fps{fps}/decode',len(raw(f))==fps*2)
+    p=project(*[dict(id=str(i),src=('red.mp4','blue.mp4')[i%2],frames=4,gain=0) for i in range(100)],w=320,h=180)
+    pics=raw(render('100cuts',p))
+    bad=[i for i,p in enumerate(pics) if not (blue if (i//4)%2 else red)(pixel(p))]
+    expect('stress/every_cut',len(pics)==400 and not bad,bad[:20])
+    f=render('4k',project(make(n=30),w=3840,h=2160))
+    expect('4k/decode',len(raw(f))==30)
