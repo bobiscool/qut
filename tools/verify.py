@@ -100,3 +100,7 @@ def cuts():
     expect('mix/no_dark_frames',min(sum(pixel(pic)) for pic in frames)>238)
     a=audio(f)
     expect('mix/no_audio_gap',min(rms(a[j:j+960]) for j in range(0,len(a)-960,960))>.03)
+    sheet=q('sheet',f,'nine.jpg')
+    expect('sheet/count',len(sheet['seconds'])==9 and Path('nine.jpg').stat().st_size>3000)
+    jpg=raw('nine.jpg')[0]
+    expect('sheet/order',red(pixel(jpg,10,6)) and blue(pixel(jpg,52,30)))
