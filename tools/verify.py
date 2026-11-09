@@ -168,3 +168,8 @@ def safety():
     expect('no_overwrite',Path('bad.mp4').read_bytes()==b'broken')
     q('render',dump('bad.json',project(make('bad.mp4'))),'missing.mp4',ok=False)
     expect('no_partial',not Path('missing.mp4').exists() and not list(work.glob('.fc-*.mp4')))
+    for i,k in enumerate([{'take':0},{'gain':-1},{'dissolve':2},{'from':[0,.5,.5]},{'start':-1},{'gain':1.5},{'frames':0},{'frames':160},{'freeze':True,'take':5},{'src':'missing.mov'},{'src':'tone.wav'},{'unused':1},{'id':''}]):
+        q('plan',dump('bad.json',project({**make(),**k})),ok=False)
+        expect('reject/'+str(i),True,k)
+    q('plan',dump('bad.json',project(make(),make())),ok=False)
+    expect('reject/duplicates',True)
