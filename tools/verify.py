@@ -155,3 +155,12 @@ def stress():
     expect('stress/every_cut',len(pics)==400 and not bad,bad[:20])
     f=render('4k',project(make(n=30),w=3840,h=2160))
     expect('4k/decode',len(raw(f))==30)
+@case
+def safety():
+    p=project(make(n=45),dict(id='B',src='blue.mp4',frames=45,dissolve=8),layers=[dict(id='m',on='B',audio='tone.wav',offset=2,frames=25)])
+    src=dump('original.json',p); before=Path(src).read_bytes()
+    q('patch',src,dump('op.json',{'A':{'frames':60}}),'next.json')
+    new=q('plan','next.json')
+    expect('patch/anchor',new['layers'][0]['at']==54 and Path(src).read_bytes()==before)
+    q('patch',src,dump('op.json',{'A':{'frames':60},'m':{'offset':99}}),'wrong.json',ok=False)
+    expect('patch/rollback',not Path('wrong.json').exists())
