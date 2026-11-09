@@ -129,7 +129,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
     anim.values=f>0?@[@0,@1,@1,@0]:@[@1,@1];
     anim.keyTimes=f>0?@[@0,@(f),@(1-f),@1]:@[@0,@1];
     anim.beginTime=AVCoreAnimationBeginTimeAtZero+(double)num(d,@"at")/fps;
-    anim.duration=(double)num(d,@"frames")/fps;
+    anim.duration=((double)num(d,@"frames")-.01)/fps;
     anim.removedOnCompletion=NO;
     [bg addAnimation:anim forKey:@"text"];
     if([d[@"end_rect"] isKindOfClass:NSArray.class]){
@@ -140,7 +140,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
         CABasicAnimation *scale=[CABasicAnimation animationWithKeyPath:@"transform"];
         scale.fromValue=[NSValue valueWithCATransform3D:CATransform3DIdentity];
         scale.toValue=[NSValue valueWithCATransform3D:CATransform3DMakeScale(z.size.width/r.size.width,z.size.height/r.size.height,1)];
-        for(CABasicAnimation *a in @[move,scale]){a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
+        for(CABasicAnimation *a in @[move,scale]){a.removedOnCompletion=NO;a.beginTime=anim.beginTime;a.duration=anim.duration;[bg addAnimation:a forKey:a.keyPath];}
     }
     return bg;
 }
@@ -156,6 +156,7 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableArray *mix=[NSMutableArray array],*visual=[NSMutableArray array],*titles=[NSMutableArray array];
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
+    BOOL upsample=NO;
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
@@ -186,6 +187,7 @@ static NSDictionary *work(NSDictionary *request){
         }
         NSError *err=nil;
         if(!audioOnly){
+            if(v.nominalFrameRate*take<fps*length-.001)upsample=YES;
             if(v.naturalSize.width<=0||v.naturalSize.height<=0)return fail(@"invalid track dimensions");
             AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
             if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
@@ -198,8 +200,7 @@ static NSDictionary *work(NSDictionary *request){
                 t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
             }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
-            if(CGAffineTransformEqualToTransform(t0,t1))[li setTransform:t0 atTime:T(at)];
-            else [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
+            [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
             // One alpha ramp, over an opaque lower clip. Fading both causes a dark dip.
             if(fi)[li setOpacityRampFromStartOpacity:0 toEndOpacity:1 timeRange:R(at,fi)];
             if(fo&&!main)[li setOpacityRampFromStartOpacity:1 toEndOpacity:0 timeRange:R(at+length-fo,fo)];
@@ -224,7 +225,7 @@ static NSDictionary *work(NSDictionary *request){
     }
     if(!request[@"out"])return @{@"ok":@YES};
     AVMutableVideoComposition *video=[AVMutableVideoComposition videoComposition];
-    video.renderSize=canvas;video.frameDuration=T(1);
+    video.renderSize=canvas;video.frameDuration=T(1);video.sourceTrackIDForFrameTiming=kCMPersistentTrackID_Invalid;
     NSArray *boundaries=[cuts.allObjects sortedArrayUsingSelector:@selector(compare:)];
     NSMutableArray *instructions=[NSMutableArray array];
     for(NSUInteger j=1;j<boundaries.count;j++){
@@ -238,7 +239,8 @@ static NSDictionary *work(NSDictionary *request){
         [instructions addObject:part];
     }
     video.instructions=instructions;
-    if(titles.count){
+    // Force exact frame cadence when the last input sample spans multiple output frames.
+    if(titles.count||upsample){
         [CATransaction begin];[CATransaction setDisableActions:YES];
         CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
         [root addSublayer:base];
