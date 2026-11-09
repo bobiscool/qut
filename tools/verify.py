@@ -186,3 +186,9 @@ def prior():
                 dict(id='title',on='B',text='时间线验证\n双轨叠化与关键帧\n1080p / 60fps',rect=[.18,.6,.64,.25],frames=160,size=45,fade=16),
                 dict(id='music',on='A',audio=str(root/'media/bgm_chord.m4a'),frames=120,gain=.35,fade=20)])
         file=render(label,p)
+        expect(label+'/source_unchanged',hashlib.sha256(Path(src).read_bytes()).digest()==old)
+        pixels=raw(file,8,8)
+        expect(label+'/decode_all',len(pixels)==3570,len(pixels))
+        expect(label+'/no_black',min(max(frame) for frame in pixels)>10,min(max(frame) for frame in pixels))
+        a=audio(file)
+        expect(label+'/av_duration',abs(len(a)/48000-59.5)<.04,round(len(a)/48000,5))
