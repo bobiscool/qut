@@ -173,3 +173,16 @@ def safety():
         expect('reject/'+str(i),True,k)
     q('plan',dump('bad.json',project(make(),make())),ok=False)
     expect('reject/duplicates',True)
+@case
+def prior():
+    if len(sys.argv)<2:return
+    root=Path(sys.argv[1]).resolve()
+    img=str(root/'media/中文 贴图_徽章.png')
+    for label,width,height,name in [('wide',1920,1080,'横'),('vertical',1080,1920,'竖')]:
+        src=str(root/('exports/真实素材完整验收_'+name+'屏1080p60.mp4'))
+        old=hashlib.sha256(Path(src).read_bytes()).digest()
+        p=project(make(src,1800,to=[1.1,.5,.5]),dict(id='B',src=src,start=1770,frames=1800,dissolve=30),w=width,h=height,fps=60,
+            layers=[dict(id='sticker',on='A',image=img,rect=[.04,.1,.2,.2],end_rect=[.55,.1,.24,.2],fade=10,offset=180,frames=120),
+                dict(id='title',on='B',text='时间线验证\n双轨叠化与关键帧\n1080p / 60fps',rect=[.18,.6,.64,.25],frames=160,size=45,fade=16),
+                dict(id='music',on='A',audio=str(root/'media/bgm_chord.m4a'),frames=120,gain=.35,fade=20)])
+        file=render(label,p)
