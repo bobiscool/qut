@@ -192,3 +192,6 @@ def prior():
         expect(label+'/no_black',min(max(frame) for frame in pixels)>10,min(max(frame) for frame in pixels))
         a=audio(file)
         expect(label+'/av_duration',abs(len(a)/48000-59.5)<.04,round(len(a)/48000,5))
+save()
+print('CHECKS',len(report['checks']),'FAIL',report['failures'],flush=True)
+sys.exit(bool(report['failures']))
