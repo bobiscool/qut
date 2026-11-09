@@ -156,7 +156,7 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableArray *mix=[NSMutableArray array],*visual=[NSMutableArray array],*titles=[NSMutableArray array];
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
-    BOOL upsample=NO;
+
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
@@ -187,7 +187,9 @@ static NSDictionary *work(NSDictionary *request){
         }
         NSError *err=nil;
         if(!audioOnly){
-            if(v.nominalFrameRate*take<fps*length-.001)upsample=YES;
+            // An explicit last-frame instruction prevents AVFoundation from folding repeated samples.
+            if((double)v.nominalFrameRate*take<fps*(double)length-.001)
+                [cuts addObject:@(at+length-1)];
             if(v.naturalSize.width<=0||v.naturalSize.height<=0)return fail(@"invalid track dimensions");
             AVMutableCompositionTrack *vt=[movie addMutableTrackWithMediaType:AVMediaTypeVideo preferredTrackID:kCMPersistentTrackID_Invalid];
             if(!vt||![vt insertTimeRange:segment ofTrack:v atTime:T(at) error:&err])return fail(err.localizedDescription?:@"video insert failed");
@@ -225,6 +227,7 @@ static NSDictionary *work(NSDictionary *request){
     }
     if(!request[@"out"])return @{@"ok":@YES};
     AVMutableVideoComposition *video=[AVMutableVideoComposition videoComposition];
+    video.colorPrimaries=AVVideoColorPrimaries_ITU_R_709_2;video.colorTransferFunction=AVVideoTransferFunction_ITU_R_709_2;video.colorYCbCrMatrix=AVVideoYCbCrMatrix_ITU_R_709_2;
     video.renderSize=canvas;video.frameDuration=T(1);video.sourceTrackIDForFrameTiming=kCMPersistentTrackID_Invalid;
     NSArray *boundaries=[cuts.allObjects sortedArrayUsingSelector:@selector(compare:)];
     NSMutableArray *instructions=[NSMutableArray array];
@@ -239,8 +242,8 @@ static NSDictionary *work(NSDictionary *request){
         [instructions addObject:part];
     }
     video.instructions=instructions;
-    // Force exact frame cadence when the last input sample spans multiple output frames.
-    if(titles.count||upsample){
+
+    if(titles.count){
         [CATransaction begin];[CATransaction setDisableActions:YES];
         CALayer *root=[CALayer layer],*base=[CALayer layer];root.frame=base.frame=(CGRect){CGPointZero,canvas};
         [root addSublayer:base];
