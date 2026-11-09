@@ -164,3 +164,7 @@ def safety():
     expect('patch/anchor',new['layers'][0]['at']==54 and Path(src).read_bytes()==before)
     q('patch',src,dump('op.json',{'A':{'frames':60},'m':{'offset':99}}),'wrong.json',ok=False)
     expect('patch/rollback',not Path('wrong.json').exists())
+    q('render',src,'bad.mp4',ok=False)
+    expect('no_overwrite',Path('bad.mp4').read_bytes()==b'broken')
+    q('render',dump('bad.json',project(make('bad.mp4'))),'missing.mp4',ok=False)
+    expect('no_partial',not Path('missing.mp4').exists() and not list(work.glob('.fc-*.mp4')))
