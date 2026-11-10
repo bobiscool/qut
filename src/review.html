@@ -57,3 +57,12 @@ function draw(){
      pixels.push([b,item,label]);
    }
  }
+ lane('V1',plan.clips,'');
+ for(const [label,cls,test] of [['V','art',x=>x.video||x.image],['T','text',x=>x.text],['A','audio',x=>x.audio]]){
+   const rows=[];
+   for(const item of plan.layers.filter(test).sort((a,b)=>a.at-b.at)){
+     const r=rows.find(row=>row.at(-1).at+row.at(-1).frames<=item.at);
+     if(r)r.push(item);else rows.push([item])
+   }rows.forEach((r,i)=>lane(label+(i+(label==='V'?2:1)),r,cls));
+ }
+}
