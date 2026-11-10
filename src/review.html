@@ -75,3 +75,9 @@ function choose(i,stay=false){
  $('save').href=file;$('save').download=x.name+'.mp4';$('save').textContent=initial?'保存 MP4 ↓':'保存预览 ↓';
  v.onloadedmetadata=()=>{seek(oldTime);if(resume)v.play().catch(()=>{})};v.src=file;draw();tick()
 }
+function receive(versions){
+ if(!versions.length)return;
+ const old=list[index];list=versions;$('tabs').replaceChildren();
+ list.forEach((item,i)=>{const b=el($('tabs'),'button',item.name);b.onclick=()=>choose(i);b.classList.toggle('active',i===index)});
+ if(!old||old.file!==list[index]?.file)choose(Math.min(index,list.length-1),!!old)
+}
