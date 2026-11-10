@@ -16,3 +16,9 @@ video{display:block;width:100%;height:clamp(240px,53vh,680px);object-fit:contain
 footer{justify-content:space-between;padding-top:12px}#detail{overflow-wrap:anywhere;max-width:100%}#detail b{color:#e5eced}code{font-family:ui-monospace,Menlo,monospace}#save{background:#25292c}#status{padding:3px 6px;background:#253422;color:var(--lime);border-radius:4px;font-size:11px}
 @media(max-width:650px){#spec,.extras{display:none}video{height:55vw;min-height:195px}main{padding-top:12px}#timeline{padding:10px 8px;grid-template-columns:30px minmax(0,1fr)}.actions button{padding:7px}#play{min-width:58px}nav{order:4;width:100%}#msg{max-width:55%}#save{font-size:12px}.bar{justify-content:flex-start}#time{margin-left:auto}.brand em{display:none}}
 </style>
+<header><div class="brand"><i></i>Qut <em>STUDIO</em><span id="status">本地</span></div><nav id="tabs"></nav><div id="msg" role="status"></div></header>
+<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="剪辑预览"></video></div>
+<section class="bar"><div class="actions"><button id="play">▶ 播放</button><button id="prev" aria-label="上一帧">❮</button><button id="next" aria-label="下一帧">❯</button><button id="mute">静音</button></div>
+<time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>保存 MP4 ↓</a></div></section>
+<section id="timeline"><div id="labels"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="needle"></div></div></section>
+<footer><span id="detail"></span><span class="extras">空格 播放 / 暂停　 ← → 逐帧　 ↑ ↓ 切镜头</span></footer></main>
