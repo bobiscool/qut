@@ -22,3 +22,11 @@ footer{justify-content:space-between;padding-top:12px}#detail{overflow-wrap:anyw
 <time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>保存 MP4 ↓</a></div></section>
 <section id="timeline"><div id="labels"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="needle"></div></div></section>
 <footer><span id="detail"></span><span class="extras">空格 播放 / 暂停　 ← → 逐帧　 ↑ ↓ 切镜头</span></footer></main>
+<script>
+const initial=__VERSIONS__;
+const $=id=>document.getElementById(id), v=$('v'), play=$('play'), statusTag=$('status');
+let list=[], index=0, plan, revision=-1, pixels=[], dragging=false;
+const pad=n=>String(n).padStart(2,'0');
+function clock(frame){const fps=plan.fps;return pad(Math.floor(frame/(fps*60)))+':'+pad(Math.floor(frame/fps)%60)+'.'+pad(frame%fps)}
+function el(parent,type,txt,cls){const e=document.createElement(type);e.textContent=txt;e.className=cls||'';parent.append(e);return e}
+function seek(t){if(!plan||!v.readyState)return;v.currentTime=Math.max(0,Math.min(t,(plan.frames-.5)/plan.fps));tick()}
