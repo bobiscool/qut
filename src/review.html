@@ -87,3 +87,6 @@ play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{play.textContent='Ⅱ 暂停'
 function loop(){tick();if(!v.paused)requestAnimationFrame(loop)}
 $('mute').onclick=()=>{v.muted=!v.muted;$('mute').textContent=v.muted?'开声':'静音'};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const lanes=$('lanes');function scrub(e){if(!plan)return;const r=lanes.getBoundingClientRect();seek((e.clientX-r.left)/r.width*plan.frames/plan.fps)}
+lanes.onpointerdown=e=>{dragging=true;v.pause();lanes.setPointerCapture(e.pointerId);scrub(e)};
+lanes.onpointermove=e=>{if(dragging)scrub(e)};lanes.onlostpointercapture=lanes.onpointercancel=()=>dragging=false;
