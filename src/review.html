@@ -44,3 +44,16 @@ function draw(){
  el($('labels'),'div','时间').style.height='21px';
  const n=innerWidth<560?4:10;
  for(let i=0;i<n;i++){let s=el($('ruler'),'span',(i*plan.frames/n/plan.fps).toFixed(1)+'s');s.style.left=(i*100/n)+'%'}
+ function lane(label,items,cls){
+   el($('labels'),'div',label);
+   const row=el($('rows'),'div','','lane');
+   for(const item of items){
+     const b=el(row,'button',item.text||item.id,'clip '+cls);
+     b.style.left=item.at*unit+'%';b.style.width=item.frames*unit+'%';
+     b.style.paddingInline='min(8px,'+item.frames*unit*.1+'%)';
+     b.title=item.id+' · '+clock(item.at)+' → '+clock(item.at+item.frames);b.setAttribute('aria-label',b.title);
+     b.onclick=e=>{if(!e.detail)seek(item.at/plan.fps)};
+     if(item.dissolve){const mark=el(b,'u','');mark.style.width=item.dissolve/item.frames*100+'%'}
+     pixels.push([b,item,label]);
+   }
+ }
