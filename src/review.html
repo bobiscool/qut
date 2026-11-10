@@ -81,3 +81,9 @@ function receive(versions){
  list.forEach((item,i)=>{const b=el($('tabs'),'button',item.name);b.onclick=()=>choose(i);b.classList.toggle('active',i===index)});
  if(!old||old.file!==list[index]?.file)choose(Math.min(index,list.length-1),!!old)
 }
+function toggle(){if(!plan)return;if(v.paused)v.play().catch(()=>{});else v.pause()}
+function step(d){if(!plan)return;v.pause();seek((Math.floor(v.currentTime*plan.fps+.0001)+d+.01)/plan.fps)}
+play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{play.textContent='Ⅱ 暂停';loop()};v.onpause=()=>{play.textContent='▶ 播放';tick()};v.onseeked=tick;
+function loop(){tick();if(!v.paused)requestAnimationFrame(loop)}
+$('mute').onclick=()=>{v.muted=!v.muted;$('mute').textContent=v.muted?'开声':'静音'};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
