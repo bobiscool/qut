@@ -94,3 +94,13 @@ window.onkeydown=e=>{if(!plan||e.metaKey||e.altKey||e.ctrlKey)return;
  if(e.code==='Space')toggle();else if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const cuts=plan.clips.map(x=>x.at/plan.fps);const t=v.currentTime;seek(e.key==='ArrowDown'?(cuts.find(x=>x>t+.001)??plan.frames/plan.fps):(cuts.reverse().find(x=>x<t-.001)??0))}
  else return;e.preventDefault()};
+async function poll(){
+ try{const data=await (await fetch('state',{cache:'no-store'})).json();
+  if(revision!==data.revision){receive(data.versions);revision=data.revision}
+  $('msg').textContent=data.message||'已同步 · r'+revision;
+  statusTag.textContent='实时';}
+ catch(e){$('msg').textContent='服务已断开';statusTag.textContent='离线'}
+ setTimeout(poll,650)
+}
+if(initial){$('msg').textContent='本地成片';receive(initial)}else poll();
+</script></html>
