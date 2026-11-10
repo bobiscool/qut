@@ -30,3 +30,11 @@ const pad=n=>String(n).padStart(2,'0');
 function clock(frame){const fps=plan.fps;return pad(Math.floor(frame/(fps*60)))+':'+pad(Math.floor(frame/fps)%60)+'.'+pad(frame%fps)}
 function el(parent,type,txt,cls){const e=document.createElement(type);e.textContent=txt;e.className=cls||'';parent.append(e);return e}
 function seek(t){if(!plan||!v.readyState)return;v.currentTime=Math.max(0,Math.min(t,(plan.frames-.5)/plan.fps));tick()}
+function tick(){
+ if(!plan)return;
+ const f=Math.min(plan.frames-1,Math.floor(v.currentTime*plan.fps+.0001));
+ $('time').textContent=clock(f)+' / '+clock(plan.frames);$('needle').style.left=(100*f/plan.frames)+'%';
+ let selected;
+ for(const [b,c,l] of pixels){const active=f>=c.at&&f<c.at+c.frames;b.classList.toggle('active',active);if(active&&l==='V1')selected=c}
+ if(selected){$('detail').textContent=selected.id+'  ·  '+(selected.freeze?'定格':(selected.take/selected.frames).toFixed(2)+'×')+'  ·  '+selected.frames+' 帧'+(selected.dissolve?'  ·  叠化 '+selected.dissolve+' 帧':'')}
+}
