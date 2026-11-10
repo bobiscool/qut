@@ -66,3 +66,12 @@ function draw(){
    }rows.forEach((r,i)=>lane(label+(i+(label==='V'?2:1)),r,cls));
  }
 }
+function choose(i,stay=false){
+ const oldTime=stay?v.currentTime:0, resume=!v.paused;
+ index=i; const x=list[i];plan=x.plan;
+ for(const [j,b] of [...$('tabs').children].entries())b.classList.toggle('active',i===j);
+ $('spec').textContent=plan.width+' × '+plan.height+'　'+plan.fps+' fps';
+ const file=x.file||String(i+1)+'.mp4';
+ $('save').href=file;$('save').download=x.name+'.mp4';$('save').textContent=initial?'保存 MP4 ↓':'保存预览 ↓';
+ v.onloadedmetadata=()=>{seek(oldTime);if(resume)v.play().catch(()=>{})};v.src=file;draw();tick()
+}
