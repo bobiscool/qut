@@ -135,3 +135,22 @@ fn stamp(paths: &[PathBuf]) -> Vec<Option<(SystemTime, u64)>> {
         })
         .collect()
 }
+pub fn start(args: &[String]) -> Res<Value> {
+    let cwd = env::current_dir().map_err(|e| e.to_string())?;
+    let files: Vec<_> = args
+        .iter()
+        .filter(|s| *s != "--no-open")
+        .map(|s| cwd.join(s))
+        .collect();
+    check(
+        !files.is_empty() && files.len() <= 8,
+        "studio expects 1..8 projects",
+    )?;
+    let mut random = [0u8; 16];
+    fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut random))
+        .map_err(|e| e.to_string())?;
+    let key = format!("{:032x}", u128::from_le_bytes(random));
+    let root = format!("/{key}/");
+    let dir = env::temp_dir().join(format!("qut-{key}"));
+    fs::create_dir(&dir).map_err(|e| e.to_string())?;
