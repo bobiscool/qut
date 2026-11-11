@@ -84,3 +84,17 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
                 "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{total}\r\n\r\n"
             );
         }
+        let status = if range.is_some() {
+            format!("206 Partial Content\r\nContent-Range: bytes {start}-{end}/{total}")
+        } else {
+            "200 OK".to_owned()
+        };
+        let n = end - start + 1;
+        write!(s,"HTTP/1.1 {status}\r\nContent-Type: video/mp4\r\nAccept-Ranges: bytes\r\n{extra}\r\nContent-Length: {n}\r\n\r\n")?;
+        if !head {
+            f.seek(SeekFrom::Start(start))?;
+            std::io::copy(&mut f.take(n), &mut s)?;
+        }
+    }
+    Ok(())
+}
