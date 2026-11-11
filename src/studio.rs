@@ -46,3 +46,23 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
             }
         }
     }
+    let extra="Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\nConnection: close";
+    if path.is_empty() || path == "state" {
+        let (mime, body) = if path.is_empty() {
+            (
+                "text/html",
+                include_str!("review.html").replace("__VERSIONS__", "null"),
+            )
+        } else {
+            let st = state.lock().unwrap();
+            (
+                "application/json",
+                json!({"revision":st.revision,"message":st.message,"versions":st.views})
+                    .to_string(),
+            )
+        };
+        write!(s,"HTTP/1.1 200 OK\r\nContent-Type: {mime}; charset=utf-8\r\n{extra}\r\nContent-Length: {}\r\n\r\n",body.len())?;
+        if !head {
+            s.write_all(body.as_bytes())?;
+        }
+    } else {
