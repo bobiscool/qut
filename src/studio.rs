@@ -98,3 +98,14 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
     }
     Ok(())
 }
+pub fn clean(v: &mut Value) {
+    for kind in ["clips", "layers"] {
+        for c in v[kind].as_array_mut().unwrap() {
+            for k in ["src", "audio", "video", "image"] {
+                if c[k].is_string() {
+                    c[k] = json!(true);
+                }
+            }
+        }
+    }
+}
