@@ -109,3 +109,20 @@ pub fn clean(v: &mut Value) {
         }
     }
 }
+fn draft(mut v: Value) -> Value {
+    let w = v["width"].as_f64().unwrap();
+    let h = v["height"].as_f64().unwrap();
+    let scale = (1280. / w.max(h)).min(1.);
+    if scale < 1. && w.min(h) * scale >= 64. {
+        for (key, d) in [("width", w), ("height", h)] {
+            v[key] = json!((d * scale / 2.).round() as u32 * 2);
+        }
+        for l in v["layers"].as_array_mut().unwrap() {
+            if l["text"].is_string() {
+                l["size"] =
+                    json!((l["size"].as_f64().unwrap_or(36.) * scale).round().max(1.) as u32);
+            }
+        }
+    }
+    v
+}
