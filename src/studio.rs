@@ -66,3 +66,21 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
             s.write_all(body.as_bytes())?;
         }
     } else {
+        let file = state
+            .lock()
+            .unwrap()
+            .files
+            .get(path)
+            .and_then(|f| fs::File::open(f).ok());
+        let Some(mut f) = file else {
+            return s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
+        };
+        let total = f.metadata()?.len();
+        let (start, hi) = range.unwrap_or((0, None));
+        let end = hi.unwrap_or(total - 1).min(total - 1);
+        if start > end {
+            return write!(
+                s,
+                "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{total}\r\n\r\n"
+            );
+        }
