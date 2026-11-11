@@ -32,3 +32,17 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
     let Some(path) = header.next().and_then(|p| p.strip_prefix(root)) else {
         return s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
     };
+    let mut range = None;
+    for l in req.lines() {
+        let h = l?;
+        if h.is_empty() {
+            break;
+        }
+        if let Some(spec) = h.to_ascii_lowercase().strip_prefix("range: bytes=") {
+            if let Some((lo, hi)) = spec.split_once('-') {
+                if let Ok(start) = lo.parse::<u64>() {
+                    range = Some((start, hi.parse::<u64>().ok()));
+                }
+            }
+        }
+    }
