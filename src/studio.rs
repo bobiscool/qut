@@ -154,3 +154,22 @@ pub fn start(args: &[String]) -> Res<Value> {
     let root = format!("/{key}/");
     let dir = env::temp_dir().join(format!("qut-{key}"));
     fs::create_dir(&dir).map_err(|e| e.to_string())?;
+    let server = TcpListener::bind(("127.0.0.1", 0)).map_err(|e| e.to_string())?;
+    let url = format!(
+        "http://{}{root}",
+        server.local_addr().map_err(|e| e.to_string())?
+    );
+    let state = Arc::new(Mutex::new(State {
+        message: "准备预览".into(),
+        ..State::default()
+    }));
+    let st = state.clone();
+    thread::spawn(move || {
+        for stream in server.incoming().flatten() {
+            let st = st.clone();
+            let root = root.clone();
+            thread::spawn(move || {
+                let _ = respond(stream, &st, &root);
+            });
+        }
+    });
