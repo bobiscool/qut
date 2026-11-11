@@ -8,3 +8,4 @@ Patch file example {"B":{"frames":45},"title":{"text":"New title"}}. Writes a ne
 Optional per clip: mirror=true reflects the result. freeze=true holds the source frame at start, silently (omit take).
 Layer image instead of video uses an image path with alpha. end_rect animates any visual layer. Text accepts explicit line breaks. Text and images appear above video.
 sheet FILE NEW.jpg -> 3x3 previews and actual times. review NEW_DIR A.json [B.json ...] -> local timeline viewer and rendered MP4s.
+studio A.json [B.json ...] [--no-open] watches projects and media and serves a read-only localhost viewer (1280px draft). Ctrl-C ends the session.
