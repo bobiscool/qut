@@ -222,3 +222,19 @@ pub fn start(args: &[String]) -> Res<Value> {
                 clean(&mut v);
                 Ok(json!({"name":name,"file":id,"plan":v}))
             })();
+            let mut s = state.lock().unwrap();
+            match result {
+                Ok(view) => {
+                    if let Some(old) = views[i]["file"].as_str() {
+                        if let Some(f) = s.files.remove(old) {
+                            let _ = fs::remove_file(f);
+                        }
+                    }
+                    views[i] = view;
+                    s.files.insert(id, output);
+                    errors[i].clear();
+                    s.revision += 1;
+                    s.views = views.iter().filter(|v| !v.is_null()).cloned().collect();
+                }
+                Err(e) => errors[i] = format!("{name} · {e}"),
+            }
