@@ -1,0 +1,24 @@
+{
+  "width":1280,"height":720,"fps":30,
+  "clips":[
+    {"id":"口供","src":"take.mp4","start":145,"frames":51,"from":[1.4,0.412,0.49],"to":[1.52,0.41,0.49]},
+    {"id":"倒叙","src":"take.mp4","start":8,"frames":34,"dissolve":6},
+    {"id":"慢动作","src":"take.mp4","start":42,"take":22,"frames":47,"from":[1.08,0.46,0.51],"to":[1.56,0.58,0.53]},
+    {"id":"关键帧","src":"take.mp4","start":64,"freeze":true,"frames":37,"from":[2.15,0.68,0.57],"to":[2.54,0.69,0.58]},
+    {"id":"重力","src":"take.mp4","start":65,"frames":24,"from":[1.12,0.55,0.55]},
+    {"id":"无辜","src":"take.mp4","start":89,"frames":36,"from":[1.83,0.38,0.42]},
+    {"id":"结案","src":"take.mp4","start":125,"frames":59,"from":[1.1,0.45,0.52]}
+  ],
+  "layers":[
+    {"id":"声明","text":"“杯子是自己掉的。”","on":"口供","offset":1,"frames":44,"size":47,"rect":[0.23,0.82,0.54,0.103],"background":"1D2130DB","color":"FFF6DC","fade":3},
+    {"id":"调查","text":"现场回放","on":"倒叙","offset":5,"frames":75,"size":30,"rect":[0.054,0.07,0.148,0.072],"background":"202532EE","color":"FFF6DC","fade":3},
+    {"id":"标注","text":"这只爪子 ↓","on":"关键帧","offset":1,"frames":35,"size":33,"rect":[0.16,0.27,0.3,0.09],"end_rect":[0.23,0.39,0.3,0.09],"background":"FFDD62","color":"212538","fade":3},
+    {"id":"装睡","text":"证词存疑。","on":"结案","offset":7,"frames":50,"size":48,"rect":[0.33,0.819,0.34,0.102],"background":"1D2130ED","color":"FFDC69","fade":4},
+    {"id":"呼吸","audio":"sleep.wav","on":"口供","offset":1,"frames":39},
+    {"id":"回放声","audio":"rewind.wav","on":"倒叙","offset":-3,"frames":19,"gain":0.6},
+    {"id":"琴声","audio":"score.wav","on":"倒叙","offset":4,"frames":77,"gain":0.62,"fade":7},
+    {"id":"停格","audio":"plop.wav","on":"关键帧","frames":23,"gain":0.75},
+    {"id":"碎裂","audio":"crash.wav","on":"无辜","offset":-2,"frames":45,"gain":0.72},
+    {"id":"片尾","audio":"score.wav","on":"结案","offset":4,"start":158,"frames":55,"fade":6,"gain":0.58}
+  ]
+}
