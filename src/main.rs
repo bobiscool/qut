@@ -1,3 +1,4 @@
+mod studio;
 // Qut • timing is always in project frames. Source files are never edited.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -285,7 +286,7 @@ fn run(args: &[String]) -> Res<Value> {
     let at = |s: &String| cwd.join(s);
     match args {
         [] => Ok(
-            json!({"commands":["help","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
@@ -336,6 +337,7 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             Ok(json!({"project":out,"frames":v["frames"]}))
         }
+        [a, files @ ..] if a == "studio" => studio::start(files),
         [a, d, files @ ..] if a == "review" && !files.is_empty() => {
             let dir = at(d);
             let mut versions = vec![];
@@ -350,15 +352,7 @@ fn run(args: &[String]) -> Res<Value> {
             }
             // Do not embed local file names or paths to the source assets in review links.
             for ver in &mut versions {
-                for kind in ["clips", "layers"] {
-                    for c in ver["plan"][kind].as_array_mut().unwrap() {
-                        for k in ["src", "audio", "video", "image"] {
-                            if c[k].is_string() {
-                                c[k] = json!(true);
-                            }
-                        }
-                    }
-                }
+                studio::clean(&mut ver["plan"]);
             }
             let data = json!(versions).to_string().replace('<', "\\u003c");
             create_file(

@@ -6,3 +6,5 @@
 /demo/*.wav
 /demo/review*/
 .DS_Store
+
+__pycache__/

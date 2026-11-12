@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Qut Studio</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111315;color:#edeff0;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;--lime:#c5f986;--edge:#323437}
+body,button{font-variant-numeric:tabular-nums}button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none;border:0;background:none;border-radius:6px;padding:8px 12px;white-space:nowrap}button:hover,a:hover{background:#323639}button:focus-visible,a:focus-visible{outline:2px solid var(--lime)}header,nav,.bar,footer,.brand,.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between;padding:12px 3%;border-bottom:1px solid var(--edge)}.brand{font-size:19px;letter-spacing:-.6px;font-weight:600}.brand i{display:inline-block;border:5px solid var(--lime);border-radius:50%;width:21px;height:21px;position:relative;margin-right:1px}.brand i:after{content:"";position:absolute;width:11px;height:5px;transform:rotate(47deg);background:var(--lime);top:11px;left:8px}
+em{font-style:normal;font-size:12px;letter-spacing:1.6px;color:#a8adaf;font-weight:500}nav{gap:5px}nav button{color:#aeb4b9;max-width:36vw;overflow:hidden;text-overflow:ellipsis}nav button.active{background:#313637;color:#fff}#msg{color:var(--lime);font-size:12px;max-width:100%;overflow-wrap:anywhere}
+main{width:min(1160px,94%);margin:0 auto;padding:18px 0}#screen{display:grid;place-items:center;background:#08090b;border-radius:10px;overflow:hidden}
+video{display:block;width:100%;height:clamp(240px,53vh,680px);object-fit:contain}.bar{justify-content:space-between;gap:5px;padding:10px 0}#play{color:#161b11;background:var(--lime);font-weight:600;min-width:76px}.actions{gap:3px}.mono,time{font:12px ui-monospace,Menlo,monospace}.muted,#spec,footer{color:#a6adb2;font-size:12px}
+#timeline{background:#1b1e21;border-radius:9px;padding:10px 14px;display:grid;grid-template-columns:46px minmax(0,1fr);gap:6px 0}
+#labels{display:grid;gap:5px;color:#b0b6bc;font:12px ui-monospace,Menlo,monospace;align-content:start}#labels div{display:flex;align-items:center;height:30px}#lanes{position:relative;min-width:0;touch-action:none;cursor:crosshair;user-select:none}
+.lane{background:#23272c;height:30px;position:relative;margin-bottom:5px;border-radius:4px}.clip{height:100%;position:absolute;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e3f8ff;background:#265265;box-shadow:inset -2px 0 #1b1e21;border-radius:4px;padding:0 8px;font-size:12px;line-height:30px;text-align:left}.clip:hover{filter:brightness(1.18);background:#265265}
+.clip.audio{color:#c3f4d5;background:#215244}.clip.text{background:#534475;color:#ede3ff}.clip.art{background:#77472f;color:#ffe2c7}.clip.active{box-shadow:inset 0 -2px var(--lime),inset -2px 0 #1b1e21}
+.clip u{display:block;position:absolute;inset:0 auto 0 0;background:repeating-linear-gradient(-45deg,#fff3,#fff3 2px,transparent 2px,transparent 5px)}
+#ruler{position:relative;height:26px;cursor:ew-resize;font:11px ui-monospace,Menlo,monospace;color:#abb1b6}#ruler span{position:absolute;top:3px}#needle{position:absolute;pointer-events:none;top:0;bottom:4px;background:var(--lime);width:1.5px;z-index:9}#needle:before{content:"";position:absolute;border:5px solid transparent;border-top:8px solid var(--lime);left:-4px}
+footer{justify-content:space-between;padding-top:12px}#detail{overflow-wrap:anywhere;max-width:100%}#detail b{color:#e5eced}code{font-family:ui-monospace,Menlo,monospace}#save{background:#25292c}#status{padding:3px 6px;background:#253422;color:var(--lime);border-radius:4px;font-size:11px}
+@media(max-width:650px){#spec,.extras{display:none}video{height:55vw;min-height:195px}main{padding-top:12px}#timeline{padding:10px 8px;grid-template-columns:30px minmax(0,1fr)}.actions button{padding:7px}#play{min-width:58px}nav{order:4;width:100%}#msg{max-width:55%}#save{font-size:12px}.bar{justify-content:flex-start}#time{margin-left:auto}.brand em{display:none}}
+</style>
+<header><div class="brand"><i></i>Qut <em>STUDIO</em><span id="status">本地</span></div><nav id="tabs"></nav><div id="msg" role="status"></div></header>
+<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="剪辑预览"></video></div>
+<section class="bar"><div class="actions"><button id="play">▶ 播放</button><button id="prev" aria-label="上一帧">❮</button><button id="next" aria-label="下一帧">❯</button><button id="mute">静音</button></div>
+<time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>保存 MP4 ↓</a></div></section>
+<section id="timeline"><div id="labels"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="needle"></div></div></section>
+<footer><span id="detail"></span><span class="extras">空格 播放 / 暂停　 ← → 逐帧　 ↑ ↓ 切镜头</span></footer></main>
+<script>
+const initial=__VERSIONS__;
+const $=id=>document.getElementById(id), v=$('v'), play=$('play'), statusTag=$('status');
+let list=[], index=0, plan, revision=-1, pixels=[], dragging=false;
+const pad=n=>String(n).padStart(2,'0');
+function clock(frame){const fps=plan.fps;return pad(Math.floor(frame/(fps*60)))+':'+pad(Math.floor(frame/fps)%60)+'.'+pad(frame%fps)}
+function el(parent,type,txt,cls){const e=document.createElement(type);e.textContent=txt;e.className=cls||'';parent.append(e);return e}
+function seek(t){if(!plan||!v.readyState)return;v.currentTime=Math.max(0,Math.min(t,(plan.frames-.5)/plan.fps));tick()}
+function tick(){
+ if(!plan)return;
+ const f=Math.min(plan.frames-1,Math.floor(v.currentTime*plan.fps+.0001));
+ $('time').textContent=clock(f)+' / '+clock(plan.frames);$('needle').style.left=(100*f/plan.frames)+'%';
+ let selected;
+ for(const [b,c,l] of pixels){const active=f>=c.at&&f<c.at+c.frames;b.classList.toggle('active',active);if(active&&l==='V1')selected=c}
+ if(selected){$('detail').textContent=selected.id+'  ·  '+(selected.freeze?'定格':(selected.take/selected.frames).toFixed(2)+'×')+'  ·  '+selected.frames+' 帧'+(selected.dissolve?'  ·  叠化 '+selected.dissolve+' 帧':'')}
+}
+function draw(){
+ $('labels').replaceChildren();$('rows').replaceChildren();$('ruler').replaceChildren();pixels=[];
+ const unit=100/plan.frames;
+ el($('labels'),'div','时间').style.height='21px';
+ const n=innerWidth<560?4:10;
+ for(let i=0;i<n;i++){let s=el($('ruler'),'span',(i*plan.frames/n/plan.fps).toFixed(1)+'s');s.style.left=(i*100/n)+'%'}
+ function lane(label,items,cls){
+   el($('labels'),'div',label);
+   const row=el($('rows'),'div','','lane');
+   for(const item of items){
+     const b=el(row,'button',item.text||item.id,'clip '+cls);
+     b.style.left=item.at*unit+'%';b.style.width=item.frames*unit+'%';
+     b.style.paddingInline='min(8px,'+item.frames*unit*.1+'%)';
+     b.title=item.id+' · '+clock(item.at)+' → '+clock(item.at+item.frames);b.setAttribute('aria-label',b.title);
+     b.onclick=e=>{if(!e.detail)seek(item.at/plan.fps)};
+     if(item.dissolve){const mark=el(b,'u','');mark.style.width=item.dissolve/item.frames*100+'%'}
+     pixels.push([b,item,label]);
+   }
+ }
+ lane('V1',plan.clips,'');
+ for(const [label,cls,test] of [['V','art',x=>x.video||x.image],['T','text',x=>x.text],['A','audio',x=>x.audio]]){
+   const rows=[];
+   for(const item of plan.layers.filter(test).sort((a,b)=>a.at-b.at)){
+     const r=rows.find(row=>row.at(-1).at+row.at(-1).frames<=item.at);
+     if(r)r.push(item);else rows.push([item])
+   }rows.forEach((r,i)=>lane(label+(i+(label==='V'?2:1)),r,cls));
+ }
+}
+function choose(i,stay=false){
+ const oldTime=stay?v.currentTime:0, resume=!v.paused;
+ index=i; const x=list[i];plan=x.plan;
+ for(const [j,b] of [...$('tabs').children].entries())b.classList.toggle('active',i===j);
+ $('spec').textContent=plan.width+' × '+plan.height+'　'+plan.fps+' fps';
+ const file=x.file||String(i+1)+'.mp4';
+ $('save').href=file;$('save').download=x.name+'.mp4';$('save').textContent=initial?'保存 MP4 ↓':'保存预览 ↓';
+ v.onloadedmetadata=()=>{seek(oldTime);if(resume)v.play().catch(()=>{})};v.src=file;draw();tick()
+}
+function receive(versions){
+ if(!versions.length)return;
+ const old=list[index];list=versions;$('tabs').replaceChildren();
+ list.forEach((item,i)=>{const b=el($('tabs'),'button',item.name);b.onclick=()=>choose(i);b.classList.toggle('active',i===index)});
+ if(!old||old.file!==list[index]?.file)choose(Math.min(index,list.length-1),!!old)
+}
+function toggle(){if(!plan)return;if(v.paused)v.play().catch(()=>{});else v.pause()}
+function step(d){if(!plan)return;v.pause();seek((Math.floor(v.currentTime*plan.fps+.0001)+d+.01)/plan.fps)}
+play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{play.textContent='Ⅱ 暂停';loop()};v.onpause=()=>{play.textContent='▶ 播放';tick()};v.onseeked=tick;
+function loop(){tick();if(!v.paused)requestAnimationFrame(loop)}
+$('mute').onclick=()=>{v.muted=!v.muted;$('mute').textContent=v.muted?'开声':'静音'};
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+const lanes=$('lanes');function scrub(e){if(!plan)return;const r=lanes.getBoundingClientRect();seek((e.clientX-r.left)/r.width*plan.frames/plan.fps)}
+lanes.onpointerdown=e=>{dragging=true;v.pause();lanes.setPointerCapture(e.pointerId);scrub(e)};
+lanes.onpointermove=e=>{if(dragging)scrub(e)};lanes.onlostpointercapture=lanes.onpointercancel=()=>dragging=false;
+window.onkeydown=e=>{if(!plan||e.metaKey||e.altKey||e.ctrlKey)return;
+ if(e.code==='Space')toggle();else if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
+ else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const cuts=plan.clips.map(x=>x.at/plan.fps);const t=v.currentTime;seek(e.key==='ArrowDown'?(cuts.find(x=>x>t+.001)??plan.frames/plan.fps):(cuts.reverse().find(x=>x<t-.001)??0))}
+ else return;e.preventDefault()};
+async function poll(){
+ try{const data=await (await fetch('state',{cache:'no-store'})).json();
+  if(revision!==data.revision){receive(data.versions);revision=data.revision}
+  $('msg').textContent=data.message||'已同步 · r'+revision;
+  statusTag.textContent='实时';}
+ catch(e){$('msg').textContent='服务已断开';statusTag.textContent='离线'}
+ setTimeout(poll,650)
+}
+if(initial){$('msg').textContent='本地成片';receive(initial)}else poll();
+</script></html>
