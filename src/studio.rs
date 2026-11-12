@@ -194,3 +194,12 @@ pub fn start(args: &[String]) -> Res<Value> {
                 continue;
             }
             last[i] = current;
+            let name = file
+                .file_stem()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .to_string();
+            state.lock().unwrap().message = format!("编译中 · {name}");
+            generation += 1;
+            let id = format!("{i}-{generation}.mp4");
+            let output = dir.join(&id);
