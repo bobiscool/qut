@@ -173,3 +173,8 @@ pub fn start(args: &[String]) -> Res<Value> {
             });
         }
     });
+    println!("{}", json!({"ok":true,"url":url}));
+    std::io::stdout().flush().ok();
+    if !args.iter().any(|s| s == "--no-open") {
+        let _ = process::Command::new("/usr/bin/open").arg(&url).status();
+    }
