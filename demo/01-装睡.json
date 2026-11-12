@@ -1,0 +1,17 @@
+{
+  "width":1280,"height":720,"fps":30,
+  "clips":[
+    {"id":"先看一眼","src":"take.mp4","frames":43,"to":[1.07,0.48,0.51]},
+    {"id":"伸手","src":"take.mp4","start":43,"frames":27,"from":[1.73,0.648,0.544],"to":[1.96,0.67,0.57]},
+    {"id":"掉了","src":"take.mp4","start":70,"frames":19},
+    {"id":"对视","src":"take.mp4","start":89,"frames":36,"from":[1.71,0.38,0.425],"to":[1.82,0.38,0.425]},
+    {"id":"装睡","src":"take.mp4","start":125,"frames":74,"from":[1.13,0.4,0.54],"to":[1.02,0.48,0.5]}
+  ],
+  "layers":[
+    {"id":"琴声","on":"先看一眼","audio":"score.wav","frames":84,"gain":0.61,"fade":5},
+    {"id":"轻碰","on":"伸手","offset":17,"audio":"plop.wav","frames":22,"gain":0.59},
+    {"id":"碎裂","on":"对视","offset":-2,"audio":"crash.wav","frames":42,"gain":0.72},
+    {"id":"呼噜","on":"装睡","offset":9,"audio":"sleep.wav","frames":54,"gain":0.92},
+    {"id":"辩词","text":"我睡着很久了。","size":46,"rect":[0.28,0.827,0.44,0.097],"fade":4,"on":"装睡","offset":17,"frames":55,"color":"FFF6DC","background":"1D2130D8"}
+  ]
+}
