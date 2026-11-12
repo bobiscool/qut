@@ -178,3 +178,19 @@ pub fn start(args: &[String]) -> Res<Value> {
     if !args.iter().any(|s| s == "--no-open") {
         let _ = process::Command::new("/usr/bin/open").arg(&url).status();
     }
+    let mut watches: Vec<_> = files.iter().map(|f| vec![f.clone()]).collect();
+    let mut last = vec![Vec::new(); files.len()];
+    let mut views = vec![Value::Null; files.len()];
+    let mut errors = vec![String::new(); files.len()];
+    let mut generation = 0;
+    loop {
+        for (i, file) in files.iter().enumerate() {
+            let current = stamp(&watches[i]);
+            if current == last[i] {
+                continue;
+            }
+            thread::sleep(Duration::from_millis(140));
+            if stamp(&watches[i]) != current {
+                continue;
+            }
+            last[i] = current;
