@@ -238,3 +238,17 @@ pub fn start(args: &[String]) -> Res<Value> {
                 }
                 Err(e) => errors[i] = format!("{name} · {e}"),
             }
+            s.message = errors
+                .iter()
+                .filter(|e| !e.is_empty())
+                .cloned()
+                .collect::<Vec<_>>()
+                .join(" / ");
+            eprintln!(
+                "{}",
+                json!({"revision":s.revision,"error":s.message,"project":name})
+            );
+        }
+        thread::sleep(Duration::from_millis(320));
+    }
+}
