@@ -337,6 +337,7 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             Ok(json!({"project":out,"frames":v["frames"]}))
         }
+        [a, files @ ..] if a == "studio" => studio::start(files),
         [a, d, files @ ..] if a == "review" && !files.is_empty() => {
             let dir = at(d);
             let mut versions = vec![];
@@ -351,15 +352,7 @@ fn run(args: &[String]) -> Res<Value> {
             }
             // Do not embed local file names or paths to the source assets in review links.
             for ver in &mut versions {
-                for kind in ["clips", "layers"] {
-                    for c in ver["plan"][kind].as_array_mut().unwrap() {
-                        for k in ["src", "audio", "video", "image"] {
-                            if c[k].is_string() {
-                                c[k] = json!(true);
-                            }
-                        }
-                    }
-                }
+                studio::clean(&mut ver["plan"]);
             }
             let data = json!(versions).to_string().replace('<', "\\u003c");
             create_file(
