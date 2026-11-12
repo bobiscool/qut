@@ -203,3 +203,22 @@ pub fn start(args: &[String]) -> Res<Value> {
             generation += 1;
             let id = format!("{i}-{generation}.mp4");
             let output = dir.join(&id);
+            let result = (|| -> Res<Value> {
+                let mut v = draft(plan(read(file)?, file.parent().ok_or("invalid path")?)?);
+                watches[i] = vec![file.clone()];
+                for kind in ["clips", "layers"] {
+                    for item in v[kind].as_array().unwrap() {
+                        for k in ["src", "audio", "video", "image"] {
+                            if let Some(path) = item[k].as_str() {
+                                watches[i].push(PathBuf::from(path));
+                            }
+                        }
+                    }
+                }
+                watches[i].sort();
+                watches[i].dedup();
+                last[i] = stamp(&watches[i]);
+                export(&v, &output)?;
+                clean(&mut v);
+                Ok(json!({"name":name,"file":id,"plan":v}))
+            })();
