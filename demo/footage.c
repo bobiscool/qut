@@ -31,3 +31,11 @@ void plant(){
  }
  boxc(0xc85940,-60,374,201,25);m(-60,399);l(127,399);l(112,473);l(-59,473);fill(0xb64631);
 }
+void city(double t){
+ boxc(0xffbc8c,0,0,1280,720);
+ dot(0xffe6a0,958,157,106,106);
+ dot(0xffedbb,960,154,99,99);
+ for(int i=0;i<5;i++){
+  int x=(i*367+13)%1400-80+t*5,y=47+43*(i%4);
+  dot(0xffd69c,x,y,108,5);dot(0xffd69c,x-30,y-6,33,7);
+ }
