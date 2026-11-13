@@ -106,3 +106,11 @@ void kitty(double t){
  for(int i=0;i<2;i++){m(377+i*24,515);l(379+i*24,503);edge(0x595068,4);}
  m(534,437);b(611,456,px-63,py,px,py);edge(night,76);dot(cat,px,py,44,40);
  for(int i=0;i<2;i++){m(px+17,py+i*15);l(px+39,py-3+i*15);edge(0x696478,4);}
+ save();tr(x,y);rot(.058*(reach-back)+sleep*.095);
+ for(int i=-1;i<=1;i+=2){
+  save();cairo_scale(c,i,1);rot(-.035*sin(t*4+i)+pop*.09);
+  m(43,-118);b(112,-175,170,-236,183,-202);l(194,-6);fill(cat);
+  m(106,-124);l(165,-182);l(168,-79);fill(0xe27171);restore();
+ }
+ dot(cat,0,0,207,157);
+ m(-29,-158);l(-39,-181);l(-6,-160);l(12,-182);l(18,-147);fill(cat);
