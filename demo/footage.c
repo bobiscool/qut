@@ -85,3 +85,11 @@ void cup(double t,double dx){
  m(49,-46);l(45,21);edge(0xffaa75,8);
  m(1,31);b(-61,-11,-15,-42,1,-16);b(22,-44,58,-7,1,31);fill(cream);
  restore();
+ for(int i=0;i<2&&f<.05;i++){
+  double x=897+35*i+dx,y=349;
+  for(int j=0;j<5;j++){
+   double a=sin(t*4+i+j*.92)*9;
+   if(j==0){m(x+a,y);}else{l(x+a,y-j*18);}
+  }edge(0xffe2b1,5);
+ }
+}
