@@ -93,3 +93,16 @@ void cup(double t,double dx){
   }edge(0xffe2b1,5);
  }
 }
+void kitty(double t){
+ double reach=ease(t,1.22,2.03),dx=113*ease(t,2.03,2.38),back=ease(t,2.55,2.94),sleep=ease(t,4.21,4.48);
+ double look=ease(t,.5,.6)-ease(t,1.12,1.22)+ease(t,2.93,3.01);
+ double pop=sin(clamp((t-2.93)/.29)*pi),breath=sin(t*3.7)*3;
+ double px=622+187*reach+dx-333*back, py=477-32*sin(reach*pi)-42*reach+46*back;
+ double x=477+46*reach-36*back,y=304+breath+sleep*(51+breath)-15*pop;
+ dot(0x9c493d,461,507,294,27);
+ m(428,442);b(127,562,132,263,211+22*sin(3*t),274+25*cos(3*t));edge(night,60);
+ dot(night,440,423,221,80);
+ dot(night,382,484,78,34);
+ for(int i=0;i<2;i++){m(377+i*24,515);l(379+i*24,503);edge(0x595068,4);}
+ m(534,437);b(611,456,px-63,py,px,py);edge(night,76);dot(cat,px,py,44,40);
+ for(int i=0;i<2;i++){m(px+17,py+i*15);l(px+39,py-3+i*15);edge(0x696478,4);}
