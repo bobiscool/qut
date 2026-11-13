@@ -22,3 +22,12 @@ void boxc(int p,double x,double y,double w,double h){cairo_rectangle(c,x,y,w,h);
 double clamp(double t){return fmax(0,fmin(1,t));}
 double ease(double v,double a,double z){v=clamp((v-a)/(z-a));return v*v*(3-2*v);}
 int night=0x1d2130,cat=0x222638,cream=0xffefd0,orange=0xff5436;
+void plant(){
+ for(int i=0;i<6;i++){
+  save();tr(47,415);rot(-.94+.42*i);double y=-120-37*(i%3);
+  m(0,0);l(0,y+13);edge(0x27594e,6);
+  m(0,y+83);b(-67,y+44,-28,y-39,0,y-55);b(50,y+9,41,y+56,0,y+83);fill(i%2?0x23625a:0x308072);
+  m(0,y+83);l(0,y-29);edge(0x8bb67f,3);restore();
+ }
+ boxc(0xc85940,-60,374,201,25);m(-60,399);l(127,399);l(112,473);l(-59,473);fill(0xb64631);
+}
