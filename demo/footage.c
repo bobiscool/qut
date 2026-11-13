@@ -114,3 +114,17 @@ void kitty(double t){
  }
  dot(cat,0,0,207,157);
  m(-29,-158);l(-39,-181);l(-6,-160);l(12,-182);l(18,-147);fill(cat);
+ for(int side=-1;side<=1;side+=2){
+  save();tr(88*side,3);
+  double blink=clamp(1-sin(pi*clamp((t-.94)/.145))-sleep);
+  if(blink>.05){
+   dot(0xffdb81,0,0,61+pop*5,68*blink);
+   double eye=25*(1-look),ey=13*(1-look)+12*ease(t,2.27,2.72)*(1-look);
+   dot(0x111721,eye,ey*blink,29+look*9,(45+look*3)*blink);
+   dot(0xfff6df,eye-9,(ey-23)*blink,8,9*blink);
+  }else{m(-42,0);b(-28,15,22,18,42,0);edge(0xe8c29f,6);}
+  restore();
+  for(int i=0;i<3;i++){m(151*side,62+i*14);l((234+i*7)*side,44+i*30);edge(0xffdaac,3);}
+ }
+ m(-14,51);l(14,51);l(0,65);fill(0xff9281);
+ m(-25,72);b(-15,83,-6,80,0,66);b(8,79,17,81,26,71);edge(cream,3.6);
