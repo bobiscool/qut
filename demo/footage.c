@@ -39,3 +39,21 @@ void city(double t){
   int x=(i*367+13)%1400-80+t*5,y=47+43*(i%4);
   dot(0xffd69c,x,y,108,5);dot(0xffd69c,x-30,y-6,33,7);
  }
+ for(int j=0;j<2;j++){
+  int col=j?0xb77875:0xe89676;
+  for(int i=0;i<23;i++){
+   int x=i*70-15-j*42,y=225+(i*117)%99+j*75;
+   boxc(col,x,y,78,270);
+   boxc(col,x+23,y-16,34,22);boxc(col,x+42,y-33,4,22);
+   for(int a=0;a<3;a++)for(int o=0;o<5;o++)if((a*i+j+o)%4)boxc((i+a+o)%4?0xffb578:0x895568,x+11+18*a,y+15+o*27,10,13);
+  }
+ }
+ boxc(0x864c54,1110,153,12,350);boxc(0x864c54,1070,174,94,8);
+ for(int i=0;i<3;i++){
+  m(-50,9+i*23);b(460,310+28*i,770,234+i*20,1115,147+i*22);l(1290,109+21*i);edge(0x864c54,3);
+ }
+ for(int i=0;i<4;i++){int x=1090+19*i;boxc(0x864c54,x,159,6,18);}
+ for(int i=0;i<3;i++){
+  save();tr(698+i*72-t*12,129+i%2*23);rot(-.25);double y=sin(t*7+i)*9;
+  m(-14,y-5);b(-7,y-7,-4,-4,0,1);b(2,-4,7,y-8,14,y-5);edge(0x994855,3);restore();
+ }
