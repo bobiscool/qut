@@ -137,3 +137,7 @@ void kitty(double t){
  }
  restore();cup(t,dx);
 }
+int main(){cairo_surface_t *s=cairo_image_surface_create(CAIRO_FORMAT_RGB24,1280,720);
+ c=cairo_create(s);cairo_set_line_cap(c,CAIRO_LINE_CAP_ROUND);cairo_set_line_join(c,CAIRO_LINE_JOIN_ROUND);
+ for(int i=0;i<210;i++){double t=i/30.;city(t);kitty(t);cairo_surface_flush(s);fwrite(cairo_image_surface_get_data(s),4,1280*720,stdout);}
+ cairo_destroy(c);cairo_surface_destroy(s);return 0;}
