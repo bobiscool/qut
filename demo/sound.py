@@ -23,3 +23,6 @@ for name in ['crash','plop','sleep','score','rewind']:
             f=196*2**(n/12)
             note(i*.31,f,.63,.22);note(i*.31,2*f,.19,.045)
             if i%2==0:note(i*.31,98 if i%8<4 else 116.54,.65,.28)
+    with wave.open(name+'.wav','wb') as w:
+        w.setparams((1,2,rate,0,'NONE','NONE'))
+        w.writeframes(array.array('h',(round(30000*max(-1,min(1,v))) for v in snd)))
