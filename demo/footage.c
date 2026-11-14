@@ -128,3 +128,12 @@ void kitty(double t){
  }
  m(-14,51);l(14,51);l(0,65);fill(0xff9281);
  m(-25,72);b(-15,83,-6,80,0,66);b(8,79,17,81,26,71);edge(cream,3.6);
+ if(sleep>.98){
+  for(int i=0;i<3;i++){
+   double a=clamp((t-4.48-.28*i)*1.7);if(a<.05)continue;
+   save();tr(217+i*57,-45-i*54-14*sin(3*t+i));rot(.15*sin(t*4+i));cairo_scale(c,a,a);
+   m(-16,-18);l(16,-18);l(-16,19);l(16,19);edge(cream,8);restore();
+  }
+ }
+ restore();cup(t,dx);
+}
