@@ -261,6 +261,9 @@ fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
     f.write_all(bytes).map_err(|e| e.to_string())
 }
 fn export(v: &Value, out: &Path) -> Res<Value> {
+    render_range(v, out, 0, v["frames"].as_u64().unwrap())
+}
+fn render_range(v: &Value, out: &Path, start: u64, frames: u64) -> Res<Value> {
     check(
         out.extension().is_some_and(|s| s == "mp4") && !out.exists(),
         "expected a new .mp4 path",
@@ -274,10 +277,11 @@ fn export(v: &Value, out: &Path) -> Res<Value> {
             .unwrap()
             .as_nanos()
     ));
-    let result = native(json!({"plan":v,"out":tmp})).and_then(|report| {
-        fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
-        Ok(json!({"file":out,"frames":v["frames"],"fps":v["fps"],"result":report}))
-    });
+    let result =
+        native(json!({"plan":v,"out":tmp,"start":start,"length":frames})).and_then(|report| {
+            fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
+            Ok(json!({"file":out,"start":start,"frames":frames,"fps":v["fps"],"result":report}))
+        });
     let _ = fs::remove_file(tmp);
     result
 }
