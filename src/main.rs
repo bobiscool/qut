@@ -344,7 +344,7 @@ fn run(args: &[String]) -> Res<Value> {
             render_range(&p, &cwd.join(o), start, end - start)
         }
         [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
-        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?),
         [a, s, o] if a == "sheet" => {
             check(
                 o.ends_with(".jpg") && !at(o).exists(),
@@ -352,9 +352,10 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             native(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
-        [a, s, o] if a == "render" => {
-            export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
-        }
+        [a, s, o] if a == "render" => export(
+            &plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?,
+            &at(o),
+        ),
         [a, s, e, o] if a == "patch" => {
             let src = at(s);
             let out = at(o);
@@ -397,7 +398,7 @@ fn run(args: &[String]) -> Res<Value> {
             let mut versions = vec![];
             for s in files {
                 let file = at(s);
-                let v = plan(read(&file)?, file.parent().unwrap())?;
+                let v = plan(read(&file)?, file.parent().ok_or("invalid path")?)?;
                 versions.push(json!({"name":file.file_stem(),"plan":v}));
             }
             fs::create_dir(&dir).map_err(|e| e.to_string())?;
