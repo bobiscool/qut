@@ -4,3 +4,16 @@
 
 当前版本为 macOS Apple Silicon 开发版。CLI、审片页、监视服务和原生桥接代码都装在一个可执行文件里。运行时依赖 macOS 公开框架，不需要安装 FFmpeg、Node.js、Python、iMovie 或模型。推理由调用它的 AI 负责。
 
+## 快速开始
+
+从源码构建需要 Rust、Cargo、Xcode 命令行工具和 macOS SDK。命令中的视频用你自己的素材替换。
+
+```sh
+cargo build --release --locked
+export PATH="$PWD/target/release:$PATH"
+qut init source.mp4 edit.json
+qut studio edit.json
+```
+
+Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可以只打印地址。AI 修改工程或已引用素材后，预览自动更新。编译失败会保留上一次成功画面并显示错误。空格播放暂停，左右逐帧，上下跳至相邻镜头。按 Ctrl-C 退出服务。预览缓存位于系统临时目录，新版替换旧版，退出时最后一版可能保留到系统清理。
+
