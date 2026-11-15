@@ -17,3 +17,9 @@
 | CNV 01–02 | 自定横竖及方形尺寸，主画面铺满 | 虚化背景、边框扩展 |
 | EXP 01–02 | 原生 MP4、项目帧率、局部预览、临时文件完成后发布 | 码率选择、独立音频导出、取消清理、更多封装 |
 
+## 为什么这样做
+
+- 借鉴 [Sculta](https://github.com/wrong-nebula/sculta) 的小型命令入口，给每个镜头稳定 ID。模型可先得到时间线、再看九帧缩略图与局部成片。工具本身没有大模型和在线服务。
+- 参考 [Remotion Studio](https://www.remotion.dev/docs/studio) 的运行方式。Qut 的本地页面只接收编译结果和只读时间线，没有内置 JS 运行时。每次改文件会重编受影响的整条预览。精确查看短片段用 preview。
+- 类似 [AgentCut](https://github.com/wuwangzhang1216/agentcut) 的工程与操作分离。Qut 目前用 Rust 组织时间线，Objective-C 连接 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets)，运行时不打包编解码器。
+- 1.5 MB 限制以解压后的所有必需分发文件合计计。机器内置框架、用户素材、成片、缓存和编译工具另计。先守住帧精度、可观察性和局部修改，再逐项评估新的原生效果。所有能力以实测平台和输入范围为准。
