@@ -109,7 +109,7 @@ pub fn clean(v: &mut Value) {
         }
     }
 }
-fn draft(mut v: Value) -> Value {
+pub fn draft(mut v: Value) -> Value {
     let w = v["width"].as_f64().unwrap();
     let h = v["height"].as_f64().unwrap();
     let scale = (1280. / w.max(h)).min(1.);
@@ -182,7 +182,7 @@ pub fn start(args: &[String]) -> Res<Value> {
     let mut last = vec![Vec::new(); files.len()];
     let mut views = vec![Value::Null; files.len()];
     let mut errors = vec![String::new(); files.len()];
-    let mut generation = 0;
+    let mut generation = 0u64;
     loop {
         for (i, file) in files.iter().enumerate() {
             let current = stamp(&watches[i]);
@@ -219,6 +219,10 @@ pub fn start(args: &[String]) -> Res<Value> {
                 watches[i].dedup();
                 last[i] = stamp(&watches[i]);
                 export(&v, &output)?;
+                if stamp(&watches[i]) != last[i] {
+                    let _ = fs::remove_file(&output);
+                    return Err("素材已变更，重新编译中".into());
+                }
                 clean(&mut v);
                 Ok(json!({"name":name,"file":id,"plan":v}))
             })();

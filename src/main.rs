@@ -261,6 +261,9 @@ fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
     f.write_all(bytes).map_err(|e| e.to_string())
 }
 fn export(v: &Value, out: &Path) -> Res<Value> {
+    render_range(v, out, 0, v["frames"].as_u64().unwrap())
+}
+fn render_range(v: &Value, out: &Path, start: u64, frames: u64) -> Res<Value> {
     check(
         out.extension().is_some_and(|s| s == "mp4") && !out.exists(),
         "expected a new .mp4 path",
@@ -274,10 +277,11 @@ fn export(v: &Value, out: &Path) -> Res<Value> {
             .unwrap()
             .as_nanos()
     ));
-    let result = native(json!({"plan":v,"out":tmp})).and_then(|report| {
-        fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
-        Ok(json!({"file":out,"frames":v["frames"],"fps":v["fps"],"result":report}))
-    });
+    let result =
+        native(json!({"plan":v,"out":tmp,"start":start,"length":frames})).and_then(|report| {
+            fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
+            Ok(json!({"file":out,"start":start,"frames":frames,"fps":v["fps"],"result":report}))
+        });
     let _ = fs::remove_file(tmp);
     result
 }
@@ -286,11 +290,61 @@ fn run(args: &[String]) -> Res<Value> {
     let at = |s: &String| cwd.join(s);
     match args {
         [] => Ok(
-            json!({"commands":["help","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
+        [a] if a == "--version" => Ok(json!({"version":env!("CARGO_PKG_VERSION")})),
+        [a, s, o] if a == "init" => {
+            let out = at(o);
+            let path = media(&cwd, s)?;
+            let info = native(json!({"src":path}))?;
+            let (w, h) = (
+                info["width"].as_u64().unwrap_or(0),
+                info["height"].as_u64().unwrap_or(0),
+            );
+            check(w >= 64 && h >= 64, "init requires a video source")?;
+            let scale = (4096. / w.max(h) as f64).min(1.);
+            let size = |n: u64| ((n as f64 * scale / 2.).round() as u64) * 2;
+            let fps = info["source_fps"]
+                .as_f64()
+                .unwrap_or(30.)
+                .round()
+                .clamp(1., 60.) as u32;
+            let frames = (info["seconds"].as_f64().ok_or("unknown duration")? * fps as f64
+                + 0.000001)
+                .floor() as u64;
+            let dir = out.parent().ok_or("invalid project path")?;
+            let rel = Path::new(&path)
+                .strip_prefix(dir)
+                .unwrap_or(Path::new(&path));
+            let doc = json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]});
+            plan(doc.clone(), dir)?;
+            create_file(
+                &out,
+                &serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?,
+            )?;
+            Ok(json!({"project":out,"frames":frames,"fps":fps}))
+        }
+        [a, s, id, o] if a == "preview" => {
+            let p = studio::draft(plan(
+                read(&at(s))?,
+                at(s).parent().ok_or("invalid project")?,
+            )?);
+            let shot = p["clips"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|x| x["id"] == *id)
+                .ok_or("unknown shot")?;
+            let at = shot["at"].as_u64().unwrap();
+            let padding = p["fps"].as_u64().unwrap() / 2;
+            let start = at.saturating_sub(padding);
+            let end = (at + shot["frames"].as_u64().unwrap() + padding)
+                .min(p["frames"].as_u64().unwrap());
+            render_range(&p, &cwd.join(o), start, end - start)
+        }
         [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
-        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().unwrap()),
+        [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?),
         [a, s, o] if a == "sheet" => {
             check(
                 o.ends_with(".jpg") && !at(o).exists(),
@@ -298,9 +352,10 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             native(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
-        [a, s, o] if a == "render" => {
-            export(&plan(read(&at(s))?, at(s).parent().unwrap())?, &at(o))
-        }
+        [a, s, o] if a == "render" => export(
+            &plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?,
+            &at(o),
+        ),
         [a, s, e, o] if a == "patch" => {
             let src = at(s);
             let out = at(o);
@@ -343,7 +398,7 @@ fn run(args: &[String]) -> Res<Value> {
             let mut versions = vec![];
             for s in files {
                 let file = at(s);
-                let v = plan(read(&file)?, file.parent().unwrap())?;
+                let v = plan(read(&file)?, file.parent().ok_or("invalid path")?)?;
                 versions.push(json!({"name":file.file_stem(),"plan":v}));
             }
             fs::create_dir(&dir).map_err(|e| e.to_string())?;

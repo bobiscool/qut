@@ -254,7 +254,8 @@ static NSDictionary *work(NSDictionary *request){
     AVAssetExportSession *s=[[AVAssetExportSession alloc] initWithAsset:movie presetName:AVAssetExportPresetHighestQuality];
     if(!s||![s.supportedFileTypes containsObject:AVFileTypeMPEG4])return fail(@"MP4 export unavailable");
     s.outputURL=[NSURL fileURLWithPath:request[@"out"]];s.outputFileType=AVFileTypeMPEG4;
-    s.videoComposition=video;s.timeRange=R(0,n);
+    int first=num(request,@"start"),count=num(request,@"length");
+    s.videoComposition=video;s.timeRange=R(first,count);
     if(mix.count){AVMutableAudioMix *am=[AVMutableAudioMix audioMix];am.inputParameters=mix;s.audioMix=am;}
     dispatch_semaphore_t done=dispatch_semaphore_create(0);
     [s exportAsynchronouslyWithCompletionHandler:^{dispatch_semaphore_signal(done);}];
@@ -264,7 +265,7 @@ static NSDictionary *work(NSDictionary *request){
     }
     NSDictionary *info=metadata(loadAsset(request[@"out"]));
     if(![info[@"video"] boolValue]||[info[@"width"] intValue]!=canvas.width||[info[@"height"] intValue]!=canvas.height||
-       fabs([info[@"seconds"] doubleValue]-(double)n/fps)>0.5/fps|| (mix.count&&![info[@"audio"] boolValue]))
+       fabs([info[@"seconds"] doubleValue]-(double)count/fps)>0.5/fps|| (count==n&&mix.count&&![info[@"audio"] boolValue]))
         return fail([NSString stringWithFormat:@"unexpected export metadata: %@",info]);
     return info;
 }
