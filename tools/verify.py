@@ -174,6 +174,30 @@ def safety():
     q('plan',dump('bad.json',project(make(),make())),ok=False)
     expect('reject/duplicates',True)
 @case
+def agent_flow():
+    expect('init/frames',q('init','red.mp4','first.json')['frames']==120)
+    expect('init/relative',json.loads(Path('first.json').read_bytes())['clips'][0]['src']=='red.mp4')
+    p=project(make(n=45),dict(id='target',src='blue.mp4',frames=34,dissolve=7),
+              dict(id='out',src='motion.mp4',frames=35),
+              layers=[dict(id='caption',on='target',offset=2,frames=23,rect=[.1,.45,.8,.45],text='试剪标记',size=42,fade=3)])
+    f=render("context",p)
+    t=time.monotonic()
+    window=q('preview','context.json','target','window.mp4')
+    expect('preview/range',window['start']==23 and window['frames']==64,round(time.monotonic()-t,4))
+    ref=raw(f)[23:87]
+    part=raw('window.mp4')
+    expect('preview/count',len(part)==len(ref)==64,len(part))
+    errs=[sum(abs(a-b) for a,b in zip(x,y))/len(x) for x,y in zip(ref,part)]
+    expect('preview/timing_and_color',max(errs)<3,round(max(errs),3))
+    q('preview','context.json','missing','none.mp4',ok=False)
+    expect('preview/unknown',not Path('none.mp4').exists())
+    q('review','review','first.json','context.json')
+    html=Path('review/index.html').read_text()
+    expect('review/no_local_path',str(work) not in html and 'motion.mp4' not in html)
+    expect('review/assets',all(Path('review',str(i)+'.mp4').is_file() for i in [1,2]))
+    expect('review/player','<video' in html and '__VERSIONS__' not in html)
+    expect('review/content',raw('review/2.mp4')[50][2]>180)
+@case
 def prior():
     if len(sys.argv)<2:return
     root=Path(sys.argv[1]).resolve()
