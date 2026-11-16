@@ -30,3 +30,20 @@ qut review review-folder edit.json
 
 `plan` 检查文件、轨道、越界、ID 和叠化重叠。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
+## 给 AI 的工程格式
+
+```json
+{
+  "width": 1280, "height": 720, "fps": 30,
+  "clips": [
+    {"id":"wide", "src":"source.mp4", "start":0, "frames":90},
+    {"id":"look", "src":"source.mp4", "start":110, "take":30, "frames":45,
+     "dissolve":6, "from":[1,0.5,0.5], "to":[1.5,0.45,0.35]}
+  ],
+  "layers": [
+    {"id":"line", "on":"look", "offset":5, "text":"在这里等一下", "frames":30,
+     "rect":[0.1,0.72,0.8,0.16], "size":42, "fade":4, "background":"171920B0"}
+  ]
+}
+```
+
