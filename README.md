@@ -55,3 +55,15 @@ qut review review-folder edit.json
 - 用 `qut patch edit.json change.json v2.json` 无损试改。例如 `{"look":{"frames":60}}`。输出和原工程放同一目录，ID 保持稳定，整批校验失败就不生成新版本。增删、重排和分割镜头时直接写新的项目 JSON。旧文件即撤回点。
 - `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
 
+## 样片和验证
+
+[两版猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
+
+```sh
+demo/build-fixtures.sh
+qut studio demo/01-装睡.json demo/02-慢镜回放.json
+```
+
+在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
+
+[验证报告](docs/verification.md) 记录复现方法和单机数据。[功能取舍](docs/scope.md) 区分已经交付和仍待实现的能力。当前只验证了 M1 Max 上的 macOS 26.5.1。发行件尚未做 Developer ID 公证，源码构建可用于本机试验。
