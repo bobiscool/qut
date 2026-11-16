@@ -1,0 +1,69 @@
+# Qut
+
+一个让 AI 操作、让人审片的本地剪辑器。AI 写 JSON，Rust 把镜头、转场和音轨算成按帧定位的时间线，macOS 负责合成与编码。Studio 跟随工程更新，浏览器只管播放和查看轨道。
+
+当前版本为 macOS Apple Silicon 开发版。CLI、审片页、监视服务和原生桥接代码都装在一个可执行文件里。运行时依赖 macOS 公开框架，不需要安装 FFmpeg、Node.js、Python、iMovie 或模型。推理由调用它的 AI 负责。
+
+## 快速开始
+
+从源码构建需要 Rust、Cargo、Xcode 命令行工具和 macOS SDK。命令中的视频用你自己的素材替换。
+
+```sh
+cargo build --release --locked
+export PATH="$PWD/target/release:$PATH"
+qut init source.mp4 edit.json
+qut studio edit.json
+```
+
+Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可以只打印地址。AI 修改工程或已引用素材后，预览自动更新。编译失败会保留上一次成功画面并显示错误。空格播放暂停，左右逐帧，上下跳至相邻镜头。按 Ctrl-C 退出服务。预览缓存位于系统临时目录，新版替换旧版，退出时最后一版可能保留到系统清理。
+
+在另一个终端里执行以下操作。命令以 JSON 返回结果，失败退出码非零，输出文件必须是新路径。
+
+```sh
+qut probe source.mp4
+qut sheet source.mp4 contact.jpg
+qut plan edit.json
+qut preview edit.json main shot.mp4
+qut render edit.json final.mp4
+qut review review-folder edit.json
+```
+
+`plan` 检查文件、轨道、越界、ID 和叠化重叠。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
+
+## 给 AI 的工程格式
+
+```json
+{
+  "width": 1280, "height": 720, "fps": 30,
+  "clips": [
+    {"id":"wide", "src":"source.mp4", "start":0, "frames":90},
+    {"id":"look", "src":"source.mp4", "start":110, "take":30, "frames":45,
+     "dissolve":6, "from":[1,0.5,0.5], "to":[1.5,0.45,0.35]}
+  ],
+  "layers": [
+    {"id":"line", "on":"look", "offset":5, "text":"在这里等一下", "frames":30,
+     "rect":[0.1,0.72,0.8,0.16], "size":42, "fade":4, "background":"171920B0"}
+  ]
+}
+```
+
+- 时间用工程帧，区间左闭右开。示例总长为 90 + 45 − 6 = 129 帧。即使源片帧率不同，`start` 和 `take` 也用工程帧表示时间。素材路径相对于工程。
+- `take` 是源片时长，默认等于输出 `frames`。30 帧内容放到 45 帧就是三分之二倍速。支持 0.125 到 8 倍。`freeze:true` 使用一个工程帧时段并静音，不能指定 take。建议源片与工程同帧率。
+- `dissolve` 属于后一个镜头，重叠时画面和音频交叉淡化。`gain` 取 0 到 1，0 表示静音。`from` 和 `to` 是缩放倍数、水平焦点、垂直焦点，按覆盖画布计算并限制不露边。`mirror:true` 水平镜像。
+- 图层的 `on` 指向主镜头 ID，`offset` 可为负。每层选一种素材，`audio` 引用音频或视频的音轨，`video` 是静音画中画，`image` 保留图像透明度，`text` 可用换行符。文字和图片在所有视频上方。叠加音频请预留混音余量。
+- 视觉层的 `rect` 和可选 `end_rect` 均为左上角归一化的 [x, y, 宽, 高]。位移动画在两端之间插值，`fade` 是入场和出场各自的帧数。文字使用系统字体，颜色填 RRGGBB 或 RRGGBBAA。字太大时按框缩小，换行由作者决定。
+- 用 `qut patch edit.json change.json v2.json` 无损试改。例如 `{"look":{"frames":60}}`。输出和原工程放同一目录，ID 保持稳定，整批校验失败就不生成新版本。增删、重排和分割镜头时直接写新的项目 JSON。旧文件即撤回点。
+- `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
+
+## 样片和验证
+
+[两版猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
+
+```sh
+demo/build-fixtures.sh
+qut studio demo/01-装睡.json demo/02-慢镜回放.json
+```
+
+在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
+
+[验证报告](docs/verification.md) 记录复现方法和单机数据。[功能取舍](docs/scope.md) 区分已经交付和仍待实现的能力。当前只验证了 M1 Max 上的 macOS 26.5.1。发行件尚未做 Developer ID 公证，源码构建可用于本机试验。
