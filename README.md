@@ -52,3 +52,6 @@ qut review review-folder edit.json
 - `dissolve` 属于后一个镜头，重叠时画面和音频交叉淡化。`gain` 取 0 到 1，0 表示静音。`from` 和 `to` 是缩放倍数、水平焦点、垂直焦点，按覆盖画布计算并限制不露边。`mirror:true` 水平镜像。
 - 图层的 `on` 指向主镜头 ID，`offset` 可为负。每层选一种素材，`audio` 引用音频或视频的音轨，`video` 是静音画中画，`image` 保留图像透明度，`text` 可用换行符。文字和图片在所有视频上方。叠加音频请预留混音余量。
 - 视觉层的 `rect` 和可选 `end_rect` 均为左上角归一化的 [x, y, 宽, 高]。位移动画在两端之间插值，`fade` 是入场和出场各自的帧数。文字使用系统字体，颜色填 RRGGBB 或 RRGGBBAA。字太大时按框缩小，换行由作者决定。
+- 用 `qut patch edit.json change.json v2.json` 无损试改。例如 `{"look":{"frames":60}}`。输出和原工程放同一目录，ID 保持稳定，整批校验失败就不生成新版本。增删、重排和分割镜头时直接写新的项目 JSON。旧文件即撤回点。
+- `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
+
