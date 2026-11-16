@@ -11,3 +11,7 @@ const source=c=>c.src||c.video||c.audio;
 const time=(c,frame)=>(frame-c.at)/c.frames;
 const within=(c,f)=>f>=c.at&&f<c.at+c.frames;
 const rate=48000;
+async function upload(bytes){
+  const r=await fetch('output',{method:'POST',body:bytes});
+  if(!r.ok)throw Error('could not write output');
+}
