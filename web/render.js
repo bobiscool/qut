@@ -131,3 +131,12 @@ async function mix(p,first,last){
   if(!layers.length)return;
   if(length>rate*1200)throw Error("web audio mix exceeds 20 minutes; split this edit");
   const output=new AudioBuffer({length,sampleRate:rate,numberOfChannels:2});
+  for(const c of layers){
+    const speed=(c.take??c.frames)/c.frames;
+    const clipStart=(c.at-first)/fps, trim=c.start/fps;
+    const t0=trim+Math.max(0,-clipStart)*speed, t1=trim+(Math.min(last,c.at+c.frames)-c.at)*speed/fps;
+    const fi=c.audio?c.fade:c.dissolve,fo=c.audio?c.fade:p.clips[p.clips.indexOf(c)+1]?.dissolve||0;
+    const sink=new AudioBufferSink(c.info.audio);
+    for await(const {buffer,timestamp,duration} of sink.buffers(t0,t1)){
+      const lo=clamp(Math.round((clipStart+(Math.max(t0,timestamp)-trim)/speed)*rate),0,length);
+      const hi=clamp(Math.round((clipStart+(Math.min(t1,timestamp+duration)-trim)/speed)*rate),0,length);
