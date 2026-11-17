@@ -85,3 +85,19 @@ function label(ctx,c,[x,y,w,h]){
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#'+(c.color||'ffffff');
   for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],x+w/2,y+h/2+(i-(lines.length-1)/2)*fit*1.35);
 }
+async function frameOf(c,f,first,last,fps){
+  if(!c.iterator){
+    const start=Math.max(first,c.at),end=Math.min(last,c.at+c.frames);
+    const stamps=function*(){
+      for(let n=start;n<end;n++){
+        const position=c.freeze?0:(n-c.at)*(c.take??c.frames)/c.frames;
+        yield (c.start+position)/fps+1e-7;
+      }
+    };
+    c.iterator=new CanvasSink(c.info.video,{poolSize:2,alpha:!!c.video}).canvasesAtTimestamps(stamps());
+  }
+  const pic=(await c.iterator.next()).value;
+  if(!pic)throw Error(c.id+' · cannot decode frame '+f);
+  if(f+1>=Math.min(last,c.at+c.frames))await c.iterator.return();
+  return pic.canvas;
+}
