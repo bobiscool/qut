@@ -61,3 +61,6 @@ async function prepare(plan){
     }catch(e){throw Error(c.id+' · '+e.message);}
   }
 }
+function fade(local,len,fi,fo){
+  return Math.min(fi?clamp(local/fi):1,fo?clamp((len-local)/fo):1);
+}
