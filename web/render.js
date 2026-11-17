@@ -73,3 +73,15 @@ function contain(pic,[x,y,w,h]){
   const k=Math.min(w/pic.width,h/pic.height),a=pic.width*k,b=pic.height*k;
   return [x+(w-a)/2,y+(h-b)/2,a,b];
 }
+function label(ctx,c,[x,y,w,h]){
+  if(c.background){ctx.fillStyle='#'+c.background;ctx.fillRect(x,y,w,h);}
+  const lines=c.text.split('\n');
+  const size=c.size||36;
+  const font='px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif';
+  ctx.font='600 '+size+font;
+  const max=lines.reduce((m,line)=>Math.max(m,ctx.measureText(line).width),1);
+  const fit=size*Math.min(1,w/(max+4),h/(size*1.35*lines.length));
+  ctx.font='600 '+fit+font;
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#'+(c.color||'ffffff');
+  for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],x+w/2,y+h/2+(i-(lines.length-1)/2)*fit*1.35);
+}
