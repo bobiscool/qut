@@ -140,3 +140,16 @@ async function mix(p,first,last){
     for await(const {buffer,timestamp,duration} of sink.buffers(t0,t1)){
       const lo=clamp(Math.round((clipStart+(Math.max(t0,timestamp)-trim)/speed)*rate),0,length);
       const hi=clamp(Math.round((clipStart+(Math.min(t1,timestamp+duration)-trim)/speed)*rate),0,length);
+      for(let ch=0;ch<2;ch++){
+        const samples=buffer.getChannelData(Math.min(ch,buffer.numberOfChannels-1)),dest=output.getChannelData(ch);
+        for(let i=lo;i<hi;i++){
+          const local=i/rate-clipStart;
+          const pos=clamp((trim+local*speed-timestamp)*buffer.sampleRate,0,samples.length-1);
+          const a=Math.floor(pos),u=pos-a;
+          dest[i]+=c.gain*fade(local*fps,c.frames,fi,fo)*(samples[a]+u*(samples[Math.min(a+1,samples.length-1)]-samples[a]));
+        }
+      }
+    }
+  }
+  return output;
+}
