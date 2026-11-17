@@ -124,3 +124,10 @@ async function paint(ctx,p,f,first,last){
     ctx.restore();
   }
 }
+// Decode only the requested source ranges. Use a single 48 kHz sample clock for all tracks.
+async function mix(p,first,last){
+  const fps=p.fps, length=Math.round((last-first)*rate/fps);
+  const layers=[...p.clips,...p.layers.filter(c=>c.audio)].filter(c=>c.info?.audio&&c.gain&&c.at<last&&c.at+c.frames>first);
+  if(!layers.length)return;
+  if(length>rate*1200)throw Error("web audio mix exceeds 20 minutes; split this edit");
+  const output=new AudioBuffer({length,sampleRate:rate,numberOfChannels:2});
