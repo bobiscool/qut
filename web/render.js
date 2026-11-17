@@ -112,3 +112,15 @@ async function paint(ctx,p,f,first,last){
     ctx.globalAlpha=fade(f-c.at,c.frames,c.dissolve,0);
     ctx.drawImage(pic,...rect);ctx.restore();
   }
+  for(const c of p.visual)if(within(c,f)){
+    ctx.save();
+    ctx.globalAlpha=fade(f-c.at,c.frames,c.fade,c.fade);
+    const rect=lerp(c.rect,c.end_rect??c.rect,time(c,f)).map((n,i)=>n*(i%2?h:w));
+    if(c.text)label(ctx,c,rect);
+    else{
+      const pic=c.bitmap||await frameOf(c,f,first,last,fps);
+      ctx.drawImage(pic,...contain(pic,rect));
+    }
+    ctx.restore();
+  }
+}
