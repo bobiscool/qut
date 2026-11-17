@@ -64,3 +64,12 @@ async function prepare(plan){
 function fade(local,len,fi,fo){
   return Math.min(fi?clamp(local/fi):1,fo?clamp((len-local)/fo):1);
 }
+function camera(pic,cam,w,h){
+  const [zoom,x,y]=cam,scale=zoom*Math.max(w/pic.width,h/pic.height);
+  const a=pic.width*scale,b=pic.height*scale;
+  return [clamp(w/2-a*x,w-a,0),clamp(h/2-b*y,h-b,0),a,b];
+}
+function contain(pic,[x,y,w,h]){
+  const k=Math.min(w/pic.width,h/pic.height),a=pic.width*k,b=pic.height*k;
+  return [x+(w-a)/2,y+(h-b)/2,a,b];
+}
