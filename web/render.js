@@ -101,3 +101,14 @@ async function frameOf(c,f,first,last,fps){
   if(f+1>=Math.min(last,c.at+c.frames))await c.iterator.return();
   return pic.canvas;
 }
+async function paint(ctx,p,f,first,last){
+  const {width:w,height:h,fps}=p;
+  ctx.fillStyle='#000';ctx.fillRect(0,0,w,h);
+  for(const c of p.clips)if(within(c,f)){
+    const pic=await frameOf(c,f,first,last,fps);
+    const rect=lerp(camera(pic,c.from,w,h),camera(pic,c.to,w,h),time(c,f));
+    ctx.save();
+    if(c.mirror){ctx.translate(w,0);ctx.scale(-1,1);}
+    ctx.globalAlpha=fade(f-c.at,c.frames,c.dissolve,0);
+    ctx.drawImage(pic,...rect);ctx.restore();
+  }
