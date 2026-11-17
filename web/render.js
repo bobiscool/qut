@@ -29,3 +29,20 @@ async function media(url){
   assets.set(url,item);
   return item;
 }
+async function sheet(url){
+  const {video,info}=await media(url);
+  if(!video)throw Error("sheet requires a video");
+  const k=400/Math.max(info.width,info.height);
+  const w=Math.round(info.width*k),h=Math.round(info.height*k);
+  const canvas=new OffscreenCanvas(w*3,h*3),ctx=canvas.getContext('2d');
+  const sink=new CanvasSink(video,{width:w,height:h,fit:"fill",poolSize:1});
+  const seconds=[];
+  for(let i=0;i<9;i++){
+    const pic=await sink.getCanvas((2*i+1)/18*info.seconds);
+    if(!pic)throw Error("no image at requested timestamp");
+    ctx.drawImage(pic.canvas,i%3*w,Math.floor(i/3)*h);
+    seconds.push(pic.timestamp);
+  }
+  await upload(await canvas.convertToBlob({type:'image/jpeg',quality:.9}));
+  return {seconds};
+}
