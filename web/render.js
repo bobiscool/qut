@@ -46,3 +46,18 @@ async function sheet(url){
   await upload(await canvas.convertToBlob({type:'image/jpeg',quality:.9}));
   return {seconds};
 }
+async function prepare(plan){
+  for(const c of [...plan.clips,...plan.layers]){
+    try{
+      if(c.text)continue;
+      if(c.image){c.bitmap=await createImageBitmap(await (await fetch(c.image)).blob());continue;}
+      const item=await media(source(c));
+      const track=c.audio?item.audio:item.video;
+      if(!track)throw Error(c.audio?'missing audio':'missing video');
+      if(!await track.canDecode())throw Error("browser cannot decode this source");
+      const end=(c.start+(c.take??c.frames))/plan.fps;
+      if(end>await track.computeDuration()+.0001)throw Error("source range out of bounds");
+      c.info=item;
+    }catch(e){throw Error(c.id+' · '+e.message);}
+  }
+}
