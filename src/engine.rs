@@ -13,3 +13,10 @@ pub fn backend() -> Res<&'static str> {
         _ => Err("unsupported QUT_BACKEND for this platform".into()),
     }
 }
+pub fn call(req: Value) -> Res<Value> {
+    match backend()? {
+        #[cfg(target_os = "macos")]
+        "apple" => apple::call(req),
+        _ => web::call(req),
+    }
+}
