@@ -165,3 +165,10 @@ async function run(job){
   const {plan:p,start:first,length}=job,last=first+length;
   await prepare(p);
   if(!job.out)return {valid:true};
+  const {width,height,fps}=p;
+  const caps=await capability(width,height,fps);
+  if(!caps.avc)throw Error('No WebCodecs H.264 encoder for this profile. Try Chrome or Edge, or reduce resolution.');
+  const canvas=new OffscreenCanvas(width,height),ctx=canvas.getContext('2d',{alpha:false});
+  const target=new BufferTarget(),out=new Output({format:new Mp4OutputFormat(),target});
+  const video=new CanvasSource(canvas,{codec:'avc',bitrate:clamp(Math.round(width*height*fps*.16),1200000,64000000),keyFrameInterval:1});
+  out.addVideoTrack(video,{frameRate:fps});
