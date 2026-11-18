@@ -153,3 +153,8 @@ async function mix(p,first,last){
   }
   return output;
 }
+async function capability(width,height,frameRate){
+  registerAacEncoder();
+  const avc=await canEncodeVideo('avc',{width,height,frameRate,bitrate:4000000});
+  return {avc,aac:'wasm',video_decoder:!!globalThis.VideoDecoder};
+}
