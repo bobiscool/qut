@@ -172,3 +172,7 @@ async function run(job){
   const target=new BufferTarget(),out=new Output({format:new Mp4OutputFormat(),target});
   const video=new CanvasSource(canvas,{codec:'avc',bitrate:clamp(Math.round(width*height*fps*.16),1200000,64000000),keyFrameInterval:1});
   out.addVideoTrack(video,{frameRate:fps});
+  const pcm=await mix(p,first,last);
+  // Fixed AAC-LC backend across platforms. Trim its one-packet priming delay via an MP4 edit list.
+  const audio=pcm&&new AudioBufferSource({codec:'aac',bitrate:160000},{startTimestamp:-1024/rate});
+  if(audio)out.addAudioTrack(audio);
