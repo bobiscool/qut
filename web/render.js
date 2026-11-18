@@ -190,3 +190,5 @@ async function run(job){
   await upload(target.buffer);
   return {video:true,audio:!!pcm,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
 }
+async function finish(x){await fetch('done',{method:'POST',body:JSON.stringify(x)})}
+fetch('job').then(r=>r.json()).then(run).then(finish).catch(e=>finish({error:e.message||String(e)}));
