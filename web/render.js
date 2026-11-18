@@ -186,3 +186,7 @@ async function run(job){
     }
     video.close();
   })()]);
+  await out.finalize();
+  await upload(target.buffer);
+  return {video:true,audio:!!pcm,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
+}
