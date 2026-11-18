@@ -176,3 +176,13 @@ async function run(job){
   // Fixed AAC-LC backend across platforms. Trim its one-packet priming delay via an MP4 edit list.
   const audio=pcm&&new AudioBufferSource({codec:'aac',bitrate:160000},{startTimestamp:-1024/rate});
   if(audio)out.addAudioTrack(audio);
+  p.visual=p.layers.filter(c=>!c.audio).sort((a,b)=>Number(!!b.video)-Number(!!a.video));
+  await out.start();
+  const audioTask=audio?audio.add(pcm).then(()=>audio.close()):Promise.resolve();
+  await Promise.all([audioTask,(async()=>{
+    for(let f=first;f<last;f++){
+      await paint(ctx,p,f,first,last);
+      await video.add((f-first)/fps,1/fps);
+    }
+    video.close();
+  })()]);
