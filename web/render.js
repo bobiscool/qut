@@ -158,3 +158,10 @@ async function capability(width,height,frameRate){
   const avc=await canEncodeVideo('avc',{width,height,frameRate,bitrate:4000000});
   return {avc,aac:'wasm',video_decoder:!!globalThis.VideoDecoder};
 }
+async function run(job){
+  if(job.doctor)return capability(1280,720,30);
+  if(job.sheet)return sheet(job.src);
+  if(job.src)return (await media(job.src)).info;
+  const {plan:p,start:first,length}=job,last=first+length;
+  await prepare(p);
+  if(!job.out)return {valid:true};
