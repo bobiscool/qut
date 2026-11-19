@@ -20,3 +20,18 @@ fn payload() -> Res<Vec<u8>> {
     miniz_oxide::inflate::decompress_to_vec_with_limit(PACK, BUDGET as usize)
         .map_err(|_| "damaged web package".into())
 }
+fn location() -> Res<PathBuf> {
+    let root = env::var_os("QUT_HOME")
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
+        .or_else(|| {
+            env::var_os(if cfg!(windows) {
+                "LOCALAPPDATA"
+            } else {
+                "HOME"
+            })
+            .map(|h| PathBuf::from(h).join(".qut"))
+        })
+        .ok_or("set QUT_HOME")?;
+    Ok(root.join("addons").join("web.js"))
+}
