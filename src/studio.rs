@@ -200,7 +200,7 @@ pub fn start(args: &[String]) -> Res<Value> {
             let id = format!("{i}-{generation}.mp4");
             let output = dir.join(&id);
             let result = (|| -> Res<Value> {
-                let mut v = draft(plan(read(file)?, file.parent().ok_or("invalid path")?)?);
+                let mut v = draft(prepare(read(file)?, file.parent().ok_or("invalid path")?)?);
                 watches[i] = vec![file.clone()];
                 for kind in ["clips", "layers"] {
                     for item in v[kind].as_array().unwrap() {
