@@ -75,3 +75,13 @@ fn browser() -> Option<PathBuf> {
     }
     dirs.into_iter().find(|p| p.is_file())
 }
+fn core_size() -> Res<u64> {
+    env::current_exe()
+        .and_then(fs::metadata)
+        .map(|m| m.len())
+        .map_err(|e| e.to_string())
+}
+fn installed(path: &Path, data: &[u8]) -> bool {
+    fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() == data.len() as u64)
+        && fs::read(path).is_ok_and(|b| b == data)
+}
