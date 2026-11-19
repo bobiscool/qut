@@ -35,3 +35,14 @@ fn location() -> Res<PathBuf> {
         .ok_or("set QUT_HOME")?;
     Ok(root.join("addons").join("web.js"))
 }
+fn browser() -> Option<PathBuf> {
+    if let Some(p) = env::var_os("QUT_BROWSER") {
+        let p = PathBuf::from(p);
+        return (p.is_absolute() && p.is_file()).then_some(p);
+    }
+    let mut dirs = Vec::<PathBuf>::new();
+    if cfg!(target_os = "macos") {
+        for b in ["Google Chrome", "Microsoft Edge", "Chromium"] {
+            dirs.push(format!("/Applications/{b}.app/Contents/MacOS/{b}").into());
+        }
+    }
