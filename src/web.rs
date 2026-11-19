@@ -46,3 +46,15 @@ fn browser() -> Option<PathBuf> {
             dirs.push(format!("/Applications/{b}.app/Contents/MacOS/{b}").into());
         }
     }
+    if cfg!(windows) {
+        for k in ["ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"] {
+            if let Some(r) = env::var_os(k) {
+                for name in [
+                    "Microsoft/Edge/Application/msedge.exe",
+                    "Google/Chrome/Application/chrome.exe",
+                ] {
+                    dirs.push(Path::new(&r).join(name));
+                }
+            }
+        }
+    }
