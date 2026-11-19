@@ -85,3 +85,24 @@ fn installed(path: &Path, data: &[u8]) -> bool {
     fs::symlink_metadata(path).is_ok_and(|m| m.is_file() && m.len() == data.len() as u64)
         && fs::read(path).is_ok_and(|b| b == data)
 }
+pub fn status() -> Res<Value> {
+    let data = payload()?;
+    let p = location()?;
+    let exe = core_size()?;
+    let present = installed(&p, &data);
+    let b = browser();
+    let metadata = fs::symlink_metadata(&p);
+    let conflict = metadata.is_ok() && !present;
+    let active = metadata.map_or(0, |m| m.len());
+    let total = exe + data.len() as u64;
+    let action = if conflict {
+        "Unrecognized web.js. Choose a clean QUT_HOME or preserve it before installing."
+    } else if total >= BUDGET {
+        "Use a smaller release binary"
+    } else if !present {
+        "qut add web"
+    } else if b.is_none() {
+        "Set QUT_BROWSER to the absolute path of an installed Chrome or Edge executable"
+    } else {
+        "qut doctor web"
+    };
