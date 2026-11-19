@@ -58,3 +58,20 @@ fn browser() -> Option<PathBuf> {
             }
         }
     }
+    if let Some(paths) = env::var_os("PATH") {
+        for d in env::split_paths(&paths).filter(|p| p.is_absolute()) {
+            for name in [
+                "google-chrome-stable",
+                "google-chrome",
+                "microsoft-edge",
+                "chromium",
+                "chromium-browser",
+                "chrome.exe",
+                "msedge.exe",
+            ] {
+                dirs.push(d.join(name));
+            }
+        }
+    }
+    dirs.into_iter().find(|p| p.is_file())
+}
