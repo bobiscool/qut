@@ -20,3 +20,10 @@ pub fn call(req: Value) -> Res<Value> {
         _ => web::call(req),
     }
 }
+pub fn validate(v: &Value) -> Res<()> {
+    if backend()? == "apple" {
+        call(json!({"plan":v}))?;
+    }
+    // The portable renderer checks its own inputs and limits inside the same job.
+    Ok(())
+}
