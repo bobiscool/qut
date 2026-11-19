@@ -1,0 +1,22 @@
+// Optional offline engine. Only the exact distribution payload is ever executed.
+// The renderer receives opaque indices for the files referenced by this job.
+use super::*;
+use std::{
+    collections::BTreeMap,
+    io::{self, BufRead, BufReader, Read, Seek, SeekFrom, Write},
+    net::{TcpListener, TcpStream},
+    path::PathBuf,
+    process::{Command, Stdio},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc, Arc,
+    },
+    thread,
+    time::{Duration, Instant},
+};
+const BUDGET: u64 = 4_000_000;
+const PACK: &[u8] = include_bytes!("../web/render.deflate");
+fn payload() -> Res<Vec<u8>> {
+    miniz_oxide::inflate::decompress_to_vec_with_limit(PACK, BUDGET as usize)
+        .map_err(|_| "damaged web package".into())
+}
