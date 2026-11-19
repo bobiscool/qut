@@ -52,3 +52,12 @@ pub fn nonce() -> Res<String> {
     }
     Ok(format!("{:032x}", u128::from_le_bytes(bytes)))
 }
+pub fn open_url(url: &str) {
+    #[cfg(target_os = "macos")]
+    let cmd = "/usr/bin/open";
+    #[cfg(target_os = "linux")]
+    let cmd = "xdg-open";
+    #[cfg(windows)]
+    let cmd = "explorer.exe";
+    let _ = process::Command::new(cmd).arg(url).status();
+}
