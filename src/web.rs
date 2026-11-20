@@ -188,3 +188,12 @@ fn index(req: &mut Value) -> Vec<PathBuf> {
     }
     files
 }
+const EXTRA:&str="Connection: close\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nContent-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self'; img-src 'self' blob:; worker-src 'self' blob:";
+fn reply(s: &mut TcpStream, mime: &str, b: &[u8]) -> io::Result<()> {
+    write!(
+        s,
+        "HTTP/1.1 200 OK\r\n{EXTRA}\r\nContent-Type: {mime}\r\nContent-Length: {}\r\n\r\n",
+        b.len()
+    )?;
+    s.write_all(b)
+}
