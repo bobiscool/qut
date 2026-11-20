@@ -117,3 +117,24 @@ pub fn status() -> Res<Value> {
         "accounting":"binary incl. offline pack + installed addon; existing browser, OS, cache and user media excluded"
     }))
 }
+pub fn add() -> Res<Value> {
+    let data = payload()?;
+    let p = location()?;
+    check(
+        core_size()? + (data.len() as u64) < BUDGET,
+        "4 MB budget exceeded",
+    )?;
+    if !installed(&p, &data) {
+        fs::create_dir_all(p.parent().unwrap()).map_err(|e| e.to_string())?;
+        check(
+            !p.try_exists().map_err(|e| e.to_string())?,
+            "conflicting web.js, move it aside before adding web",
+        )?;
+        let temp = p.with_extension(engine::nonce()?);
+        let result = create_file(&temp, &data)
+            .and_then(|_| fs::hard_link(&temp, &p).map_err(|e| e.to_string()));
+        let _ = fs::remove_file(temp);
+        result?;
+    }
+    status()
+}
