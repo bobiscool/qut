@@ -138,3 +138,14 @@ pub fn add() -> Res<Value> {
     }
     status()
 }
+pub fn remove() -> Res<Value> {
+    let p = location()?;
+    if p.try_exists().map_err(|e| e.to_string())? {
+        check(
+            installed(&p, &payload()?),
+            "refusing to remove an unrecognized file",
+        )?;
+        fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    status()
+}
