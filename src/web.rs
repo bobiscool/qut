@@ -106,3 +106,14 @@ pub fn status() -> Res<Value> {
     } else {
         "qut doctor web"
     };
+    Ok(json!({
+        "platform":env::consts::OS, "arch":env::consts::ARCH,
+        "version":env!("CARGO_PKG_VERSION"), "backend":engine::backend()?,
+        "limit_exclusive":BUDGET, "binary_bytes":exe, "installed_bytes":exe.saturating_add(active),
+        "web":{
+            "installed":present, "conflict":conflict, "browser":b, "file":p,
+            "addon_bytes":data.len(), "with_web_bytes":total, "next":action
+        },
+        "accounting":"binary incl. offline pack + installed addon; existing browser, OS, cache and user media excluded"
+    }))
+}
