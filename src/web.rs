@@ -149,3 +149,13 @@ pub fn remove() -> Res<Value> {
     }
     status()
 }
+struct Job {
+    ready: AtomicBool,
+    token: String,
+    host: String,
+    files: Vec<PathBuf>,
+    script: Vec<u8>,
+    request: Vec<u8>,
+    output: Option<PathBuf>,
+    done: mpsc::Sender<Res<Value>>,
+}
