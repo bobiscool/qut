@@ -197,3 +197,24 @@ fn reply(s: &mut TcpStream, mime: &str, b: &[u8]) -> io::Result<()> {
     )?;
     s.write_all(b)
 }
+fn receive(mut s: TcpStream, j: &Job) -> io::Result<()> {
+    // Darwin inherits O_NONBLOCK on accept. Individual file streams must use blocking I/O.
+    s.set_nonblocking(false)?;
+    s.set_read_timeout(Some(Duration::from_secs(30)))?;
+    s.set_write_timeout(Some(Duration::from_secs(30)))?;
+    let mut input = BufReader::new(s.try_clone()?);
+    let mut head = String::new();
+    let mut fields = BTreeMap::new();
+    {
+        let mut reader = (&mut input).take(16384);
+        reader.read_line(&mut head)?;
+        for l in reader.lines() {
+            let l = l?;
+            if l.is_empty() {
+                break;
+            }
+            if let Some((k, v)) = l.split_once(':') {
+                fields.insert(k.to_ascii_lowercase(), v.trim().to_owned());
+            }
+        }
+    }
