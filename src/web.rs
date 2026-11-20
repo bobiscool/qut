@@ -173,3 +173,18 @@ fn index(req: &mut Value) -> Vec<PathBuf> {
             }
         }
     };
+    intern(req);
+    if let Some(p) = req.get_mut("plan") {
+        for kind in ["clips", "layers"] {
+            for d in p[kind].as_array_mut().unwrap() {
+                intern(d);
+            }
+        }
+    }
+    for k in ["out", "sheet"] {
+        if req[k].is_string() {
+            req[k] = json!(true);
+        }
+    }
+    files
+}
