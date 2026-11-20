@@ -245,3 +245,16 @@ fn receive(mut s: TcpStream, j: &Job) -> io::Result<()> {
                 }
                 return reply(&mut s, "text/plain", b"ok");
             }
+        } else if path == "done" && (1..65536).contains(&n) {
+            let mut b = vec![0; n as usize];
+            input.read_exact(&mut b)?;
+            let obj: Value = serde_json::from_slice(&b)?;
+            let result = if let Some(e) = obj["error"].as_str() {
+                Err(e.to_owned())
+            } else {
+                Ok(obj)
+            };
+            let _ = reply(&mut s, "text/plain", b"done");
+            let _ = j.done.send(result);
+            return Ok(());
+        }
