@@ -218,3 +218,14 @@ fn receive(mut s: TcpStream, j: &Job) -> io::Result<()> {
             }
         }
     }
+    let mut line = head.split_ascii_whitespace();
+    let method = line.next().unwrap_or("");
+    let Some(path) = line.next().and_then(|s| s.strip_prefix(&j.token)) else {
+        return Ok(());
+    };
+    if env::var_os("QUT_WEB_DEBUG").is_some() {
+        eprintln!("qut: {method} {path}");
+    }
+    if fields.get("host") != Some(&j.host) {
+        return Ok(());
+    }
