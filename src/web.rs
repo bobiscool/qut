@@ -229,3 +229,19 @@ fn receive(mut s: TcpStream, j: &Job) -> io::Result<()> {
     if fields.get("host") != Some(&j.host) {
         return Ok(());
     }
+    if method == "POST" && fields.get("origin") == Some(&format!("http://{}", j.host)) {
+        let n = fields
+            .get("content-length")
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(0);
+        if path == "output" && n > 0 {
+            if let Some(p) = &j.output {
+                let mut f = fs::File::create_new(p)?;
+                let wrote = io::copy(&mut input.take(n), &mut f);
+                drop(f);
+                if !matches!(wrote,Ok(k) if k==n) {
+                    let _ = fs::remove_file(p);
+                    return Err(io::Error::other("incomplete output"));
+                }
+                return reply(&mut s, "text/plain", b"ok");
+            }
