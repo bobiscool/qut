@@ -258,3 +258,12 @@ fn receive(mut s: TcpStream, j: &Job) -> io::Result<()> {
             let _ = j.done.send(result);
             return Ok(());
         }
+    } else if method == "GET" || method == "HEAD" {
+        match path{
+            ""=>return reply(&mut s,"text/html",br#"<!doctype html><meta charset="utf-8"><title>Qut local render</title><script src="guard.js"></script><script src="worker.js"></script>"#),
+            "guard.js"=>return reply(&mut s,"text/javascript",br#"function fail(message){console.error(String(message));fetch('done',{method:'POST',body:JSON.stringify({error:message})})}
+onerror=message=>fail(String(message));onunhandledrejection=e=>fail(String(e.reason));"#),
+            "worker.js"=>return reply(&mut s,"text/javascript",&j.script),
+            "job"=>{j.ready.store(true, Ordering::Relaxed);return reply(&mut s,"application/json",&j.request)},
+            _=>{}
+        }
