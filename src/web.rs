@@ -159,3 +159,17 @@ struct Job {
     output: Option<PathBuf>,
     done: mpsc::Sender<Res<Value>>,
 }
+fn index(req: &mut Value) -> Vec<PathBuf> {
+    let mut files = Vec::new();
+    let mut intern = |d: &mut Value| {
+        for k in ["src", "audio", "video", "image"] {
+            if let Some(s) = d[k].as_str() {
+                let path = PathBuf::from(s);
+                let i = files.iter().position(|p| *p == path).unwrap_or_else(|| {
+                    files.push(path);
+                    files.len() - 1
+                });
+                d[k] = json!(format!("asset/{i}"));
+            }
+        }
+    };
