@@ -229,7 +229,12 @@ fn read(p: &Path) -> Res<Value> {
 }
 fn plan(doc: Value, dir: &Path) -> Res<Value> {
     let v = compile(serde_json::from_value(doc).map_err(|e| e.to_string())?, dir)?;
-    native(json!({"plan":v}))?;
+    engine::call(json!({"plan":v}))?;
+    Ok(v)
+}
+fn prepare(doc: Value, dir: &Path) -> Res<Value> {
+    let v = compile(serde_json::from_value(doc).map_err(|e| e.to_string())?, dir)?;
+    engine::validate(&v)?;
     Ok(v)
 }
 fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
