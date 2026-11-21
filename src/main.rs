@@ -259,11 +259,12 @@ fn render_range(v: &Value, out: &Path, start: u64, frames: u64) -> Res<Value> {
             .unwrap()
             .as_nanos()
     ));
-    let result =
-        native(json!({"plan":v,"out":tmp,"start":start,"length":frames})).and_then(|report| {
+    let result = engine::call(json!({"plan":v,"out":tmp,"start":start,"length":frames})).and_then(
+        |report| {
             fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
             Ok(json!({"file":out,"start":start,"frames":frames,"fps":v["fps"],"result":report}))
-        });
+        },
+    );
     let _ = fs::remove_file(tmp);
     result
 }
