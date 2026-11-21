@@ -267,3 +267,27 @@ onerror=message=>fail(String(message));onunhandledrejection=e=>fail(String(e.rea
             "job"=>{j.ready.store(true, Ordering::Relaxed);return reply(&mut s,"application/json",&j.request)},
             _=>{}
         }
+        if let Some(p) = path
+            .strip_prefix("asset/")
+            .and_then(|k| k.parse::<usize>().ok())
+            .and_then(|k| j.files.get(k))
+        {
+            let mut f = fs::File::open(p)?;
+            let total = f.metadata()?.len();
+            let range = fields
+                .get("range")
+                .and_then(|s| s.strip_prefix("bytes="))
+                .and_then(|s| s.split_once('-'));
+            let (start, end) = match range {
+                Some(("", r)) => (
+                    total.saturating_sub(r.parse().unwrap_or(0)),
+                    total.saturating_sub(1),
+                ),
+                Some((l, r)) => (
+                    l.parse::<u64>().unwrap_or(0),
+                    r.parse::<u64>()
+                        .unwrap_or(total)
+                        .min(total.saturating_sub(1)),
+                ),
+                None => (0, total.saturating_sub(1)),
+            };
