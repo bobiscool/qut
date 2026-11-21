@@ -346,3 +346,28 @@ pub fn call(mut req: Value) -> Res<Value> {
         output,
         done,
     });
+    fs::create_dir(&profile).map_err(|e| e.to_string())?;
+    let mut cmd = Command::new(exe);
+
+    cmd.args([
+        "--headless",
+        "--no-first-run",
+        "--no-default-browser-check",
+        "--disable-sync",
+        "--disable-extensions",
+        "--disable-background-networking",
+        "--disable-component-update",
+        "--disable-dev-shm-usage",
+        "--mute-audio",
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+    ])
+    .arg(format!("--user-data-dir={}", profile.display()))
+    .arg(&url)
+    .stdin(Stdio::null())
+    .stdout(Stdio::null());
+    if env::var_os("QUT_WEB_DEBUG").is_none() {
+        cmd.stderr(Stdio::null());
+    } else {
+        cmd.arg("--enable-logging=stderr");
+    }
