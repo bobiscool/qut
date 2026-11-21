@@ -322,3 +322,27 @@ pub fn call(mut req: Value) -> Res<Value> {
     )?;
     let exe = browser()
         .ok_or("web requires an existing Chrome or Edge; set QUT_BROWSER to its absolute path")?;
+    let server = TcpListener::bind("127.0.0.1:0").map_err(|e| e.to_string())?;
+    server.set_nonblocking(true).map_err(|e| e.to_string())?;
+    let host = server.local_addr().map_err(|e| e.to_string())?.to_string();
+    let token = format!("/{}/", engine::nonce()?);
+    let profile = env::temp_dir().join(format!("qut-web-{}", engine::nonce()?));
+    let output = req["out"]
+        .as_str()
+        .or(req["sheet"].as_str())
+        .map(PathBuf::from);
+    let limit = if req["out"].is_string() { 3600 } else { 45 };
+    let sheet = req["sheet"].as_str().map(str::to_owned);
+    let files = index(&mut req);
+    let (done, rx) = mpsc::channel();
+    let url = format!("http://{host}{token}");
+    let job = Arc::new(Job {
+        ready: AtomicBool::new(false),
+        token,
+        host,
+        files,
+        script: data,
+        request: req.to_string().into_bytes(),
+        output,
+        done,
+    });
