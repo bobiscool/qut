@@ -408,3 +408,16 @@ pub fn call(mut req: Value) -> Res<Value> {
                 Err(e) => break Err(e.to_string()),
             }
         };
+        let _ = child.kill();
+        let _ = child.wait();
+        r
+    })();
+    // Only this invocation's newly-created isolated browser profile is removed.
+    let _ = fs::remove_dir_all(&profile);
+    result.map(|mut v| {
+        if let Some(path) = sheet {
+            v["file"] = json!(path);
+        }
+        v
+    })
+}
