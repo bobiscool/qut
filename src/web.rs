@@ -371,3 +371,24 @@ pub fn call(mut req: Value) -> Res<Value> {
     } else {
         cmd.arg("--enable-logging=stderr");
     }
+    let result = (|| -> Res<Value> {
+        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+        let start = Instant::now();
+        let r = loop {
+            if let Ok(msg) = rx.try_recv() {
+                break msg;
+            }
+            if let Ok(Some(code)) = child.try_wait() {
+                break Err(format!(
+                    "browser stopped ({code}); set QUT_WEB_DEBUG=1 for diagnostics"
+                ));
+            }
+            if start.elapsed().as_secs()
+                > if job.ready.load(Ordering::Relaxed) {
+                    limit
+                } else {
+                    30
+                }
+            {
+                break Err("web renderer timed out".into());
+            }
