@@ -1,36 +1,13 @@
+mod engine;
 mod studio;
+mod web;
 // Qut • timing is always in project frames. Source files are never edited.
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{
-    env,
-    ffi::{c_char, CStr, CString},
-    fs,
-    path::Path,
-    process,
-};
+use std::{env, fs, path::Path, process};
 type Res<T> = Result<T, String>;
-extern "C" {
-    fn fc_native(request: *const c_char) -> *mut c_char;
-    fn free(buf: *mut c_char);
-}
-fn native(request: Value) -> Res<Value> {
-    let s = CString::new(request.to_string()).map_err(|e| e.to_string())?;
-    unsafe {
-        let p = fc_native(s.as_ptr());
-        if p.is_null() {
-            return Err("native backend failed".into());
-        }
-        let reply = serde_json::from_slice::<Value>(CStr::from_ptr(p).to_bytes());
-        free(p);
-        let v = reply.map_err(|e| e.to_string())?;
-        if let Some(e) = v["error"].as_str() {
-            Err(e.into())
-        } else {
-            Ok(v)
-        }
-    }
-}
+#[cfg(target_os = "macos")]
+mod apple;
 fn one() -> f64 {
     1.
 }
