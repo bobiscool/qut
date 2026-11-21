@@ -392,3 +392,19 @@ pub fn call(mut req: Value) -> Res<Value> {
             {
                 break Err("web renderer timed out".into());
             }
+            match server.accept() {
+                Ok((s, _)) => {
+                    let j = job.clone();
+                    thread::spawn(move || {
+                        let status = receive(s, &j);
+                        if env::var_os("QUT_WEB_DEBUG").is_some() {
+                            eprintln!("qut: response {status:?}");
+                        }
+                    });
+                }
+                Err(e) if e.kind() == io::ErrorKind::WouldBlock => {
+                    thread::sleep(Duration::from_millis(4))
+                }
+                Err(e) => break Err(e.to_string()),
+            }
+        };
