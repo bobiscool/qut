@@ -291,3 +291,22 @@ onerror=message=>fail(String(message));onunhandledrejection=e=>fail(String(e.rea
                 ),
                 None => (0, total.saturating_sub(1)),
             };
+            if start > end || total == 0 {
+                return write!(s,"HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{total}\r\nConnection: close\r\n\r\n");
+            }
+            let status = if range.is_some() {
+                format!("206 Partial Content\r\nContent-Range: bytes {start}-{end}/{total}")
+            } else {
+                "200 OK".into()
+            };
+            let len = end - start + 1;
+            write!(s,"HTTP/1.1 {status}\r\n{EXTRA}\r\nContent-Type: application/octet-stream\r\nAccept-Ranges: bytes\r\nContent-Length: {len}\r\n\r\n")?;
+            if method != "HEAD" {
+                f.seek(SeekFrom::Start(start))?;
+                io::copy(&mut f.take(len), &mut s)?;
+            }
+            return Ok(());
+        }
+    }
+    s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n")
+}
