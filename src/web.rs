@@ -310,3 +310,15 @@ onerror=message=>fail(String(message));onunhandledrejection=e=>fail(String(e.rea
     }
     s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n")
 }
+pub fn call(mut req: Value) -> Res<Value> {
+    let data = payload()?;
+    check(
+        installed(&location()?, &data),
+        "web addon missing or altered; run qut add web",
+    )?;
+    check(
+        core_size()? + (data.len() as u64) < BUDGET,
+        "4 MB budget exceeded",
+    )?;
+    let exe = browser()
+        .ok_or("web requires an existing Chrome or Edge; set QUT_BROWSER to its absolute path")?;
