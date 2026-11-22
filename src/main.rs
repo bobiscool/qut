@@ -323,7 +323,7 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"project":out,"frames":frames,"fps":fps}))
         }
         [a, s, id, o] if a == "preview" => {
-            let p = studio::draft(plan(
+            let p = studio::draft(prepare(
                 read(&at(s))?,
                 at(s).parent().ok_or("invalid project")?,
             )?);
@@ -340,14 +340,14 @@ fn run(args: &[String]) -> Res<Value> {
                 .min(p["frames"].as_u64().unwrap());
             render_range(&p, &cwd.join(o), start, end - start)
         }
-        [a, s] if a == "probe" => native(json!({"src":media(&cwd,s)?})),
+        [a, s] if a == "probe" => engine::call(json!({"src":media(&cwd,s)?})),
         [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?),
         [a, s, o] if a == "sheet" => {
             check(
                 o.ends_with(".jpg") && !at(o).exists(),
                 "expected a new .jpg path",
             )?;
-            native(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
+            engine::call(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
         [a, s, o] if a == "render" => export(
             &plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?,
