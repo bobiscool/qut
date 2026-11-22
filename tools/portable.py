@@ -29,3 +29,11 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
     assert info['installed_bytes']==exe.stat().st_size+addon.stat().st_size==before['web']['with_web_bytes']<4_000_000
     print('Installed:',info['installed_bytes'],flush=True)
     assert 'QUT_BROWSER' in run('doctor','web',QUT_BROWSER='does-not-exist',ok=False)
+    original = addon.read_bytes()
+    altered = original[:-1]+bytes([original[-1]^1])
+    addon.write_bytes(altered)
+    assert run('doctor')['web']['conflict']
+    for args in [('add','web'),('doctor','web'),('remove','web')]:
+        run(*args,ok=False)
+        assert addon.read_bytes()==altered
+    addon.write_bytes(original)
