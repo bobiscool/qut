@@ -292,7 +292,7 @@ fn run(args: &[String]) -> Res<Value> {
         [a, s, o] if a == "init" => {
             let out = at(o);
             let path = media(&cwd, s)?;
-            let info = native(json!({"src":path}))?;
+            let info = engine::call(json!({"src":path}))?;
             let (w, h) = (
                 info["width"].as_u64().unwrap_or(0),
                 info["height"].as_u64().unwrap_or(0),
@@ -310,8 +310,10 @@ fn run(args: &[String]) -> Res<Value> {
                 .floor() as u64;
             let dir = out.parent().ok_or("invalid project path")?;
             let rel = Path::new(&path)
-                .strip_prefix(dir)
+                .strip_prefix(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()))
                 .unwrap_or(Path::new(&path));
+            #[cfg(windows)]
+            let rel = rel.to_string_lossy().replace('\\', "/");
             let doc = json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]});
             plan(doc.clone(), dir)?;
             create_file(
