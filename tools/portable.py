@@ -23,3 +23,9 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
     assert run('compile','edit.json')['plan']['frames']==24
     assert 'add web' in run('plan','edit.json',ok=False)
     assert 'invalid arguments' in run('add','untrusted',ok=False)
+    info = run('add','web')
+    assert info==run('add','web')
+    addon = tmp/'addons/web.js'
+    assert info['installed_bytes']==exe.stat().st_size+addon.stat().st_size==before['web']['with_web_bytes']<4_000_000
+    print('Installed:',info['installed_bytes'],flush=True)
+    assert 'QUT_BROWSER' in run('doctor','web',QUT_BROWSER='does-not-exist',ok=False)
