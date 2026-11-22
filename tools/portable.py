@@ -13,3 +13,13 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
         x = json.loads(r.stdout)
         assert x['ok']==ok and (r.returncode==0)==ok, (args,x)
         return x['data'] if ok else x['error']
+    before = run('doctor')
+    assert not before['web']['installed'] and before['binary_bytes']==before['installed_bytes']==exe.stat().st_size
+    assert before['binary_bytes']<1_500_000 and before['web']['next']=='qut add web'
+    shutil.copy(root/'tools/fixtures/tone.mp4',tmp/'a b.mp4')
+    data = {'width':320,'height':180,'fps':30,'clips':[{'id':'A','src':'a b.mp4','frames':24}]}
+    project = tmp/'edit.json'
+    project.write_text(json.dumps(data))
+    assert run('compile','edit.json')['plan']['frames']==24
+    assert 'add web' in run('plan','edit.json',ok=False)
+    assert 'invalid arguments' in run('add','untrusted',ok=False)
