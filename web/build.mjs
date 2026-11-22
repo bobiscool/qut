@@ -1,0 +1,12 @@
+import {build} from 'esbuild';
+import {readFileSync, writeFileSync} from 'node:fs';
+import {deflateRawSync} from 'node:zlib';
+import {fileURLToPath} from 'node:url';
+process.chdir(fileURLToPath(new URL('.',import.meta.url)));
+const license=readFileSync('node_modules/mediabunny/LICENSE','utf8');
+const notice='Mediabunny and @mediabunny/aac-encoder v1.62.0, Copyright Vanilagy and contributors. Source including AAC build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.62.0 . AAC fallback includes FFmpeg libavcodec (https://ffmpeg.org).';
+const result=await build({absWorkingDir:process.cwd(),entryPoints:['render.js'],platform:'browser',bundle:true,format:'iife',target:'es2022',minify:true,legalComments:'inline',write:false,banner:{js:'/* '+notice+'\n'+license+'*/'}});
+const bytes=result.outputFiles[0].contents;
+const compressed=deflateRawSync(bytes,{level:9});
+writeFileSync('render.deflate',compressed);
+console.log({raw:bytes.length,packed:compressed.length});
