@@ -1,6 +1,8 @@
 use std::{env, process::Command};
 fn main() {
-    assert_eq!(env::var("CARGO_CFG_TARGET_OS").unwrap(), "macos");
+    if env::var("CARGO_CFG_TARGET_OS").unwrap() != "macos" {
+        return;
+    }
     let obj = format!("{}/media.o", env::var("OUT_DIR").unwrap());
     let status = Command::new("xcrun")
         .args([

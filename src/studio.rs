@@ -146,11 +146,7 @@ pub fn start(args: &[String]) -> Res<Value> {
         !files.is_empty() && files.len() <= 8,
         "studio expects 1..8 projects",
     )?;
-    let mut random = [0u8; 16];
-    fs::File::open("/dev/urandom")
-        .and_then(|mut f| f.read_exact(&mut random))
-        .map_err(|e| e.to_string())?;
-    let key = format!("{:032x}", u128::from_le_bytes(random));
+    let key = engine::nonce()?;
     let root = format!("/{key}/");
     let dir = env::temp_dir().join(format!("qut-{key}"));
     fs::create_dir(&dir).map_err(|e| e.to_string())?;
@@ -176,7 +172,7 @@ pub fn start(args: &[String]) -> Res<Value> {
     println!("{}", json!({"ok":true,"url":url}));
     std::io::stdout().flush().ok();
     if !args.iter().any(|s| s == "--no-open") {
-        let _ = process::Command::new("/usr/bin/open").arg(&url).status();
+        engine::open_url(&url);
     }
     let mut watches: Vec<_> = files.iter().map(|f| vec![f.clone()]).collect();
     let mut last = vec![Vec::new(); files.len()];
@@ -204,7 +200,7 @@ pub fn start(args: &[String]) -> Res<Value> {
             let id = format!("{i}-{generation}.mp4");
             let output = dir.join(&id);
             let result = (|| -> Res<Value> {
-                let mut v = draft(plan(read(file)?, file.parent().ok_or("invalid path")?)?);
+                let mut v = draft(prepare(read(file)?, file.parent().ok_or("invalid path")?)?);
                 watches[i] = vec![file.clone()];
                 for kind in ["clips", "layers"] {
                     for item in v[kind].as_array().unwrap() {
