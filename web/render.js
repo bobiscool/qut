@@ -193,7 +193,7 @@ async function run(job){
   })()]);
   await out.finalize();
   await upload(target.buffer);
-  return {video:true,audio:!!pcm,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
+  return {video:true,audio:!!pcm,video_codec:job.codec,audio_codec:pcm?'aac':null,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
 }
 async function finish(x){await fetch('done',{method:'POST',body:JSON.stringify(x)})}
 fetch('job').then(r=>r.json()).then(run).then(finish).catch(e=>finish({error:e.message||String(e)}));
