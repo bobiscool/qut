@@ -74,3 +74,20 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
         finally:
             p.terminate()
             p.wait(timeout=10)
+    assert run('remove','web')==before==run('remove','web')
+    assert not addon.exists()
+    # Linux ELF supports padding a throwaway copy. Check both sides of the byte limit.
+    if sys.platform.startswith('linux'):
+        size_check = tmp/'size-check'
+        shutil.copy(exe,size_check)
+        exe = size_check
+        for size in [4_000_000,3_999_999]:
+            with exe.open('r+b') as f:
+                f.truncate(size-before['web']['addon_bytes'])
+            if size==4_000_000:
+                assert 'budget exceeded' in run('add','web',ok=False)
+                assert not addon.exists()
+            else:
+                assert run('add','web')['installed_bytes']==size
+                run('remove','web')
+    print('PASS',before['platform'],before['arch'],'offline only' if '--offline' in sys.argv else 'including render and studio reload')
