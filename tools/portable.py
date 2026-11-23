@@ -37,3 +37,17 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
         run(*args,ok=False)
         assert addon.read_bytes()==altered
     addon.write_bytes(original)
+    if '--offline' not in sys.argv:
+        caps = run('doctor','web')
+        assert caps['avc'] and caps['video_decoder'], caps
+        assert run('init','a b.mp4','init.json')['frames']==30
+        assert json.loads((tmp/'init.json').read_bytes())['clips'][0]['src']=='a b.mp4'
+        (tmp/'change.json').write_text('{"A":{"frames":21}}')
+        run('patch','edit.json','change.json','v2.json')
+        assert run('plan','v2.json')['frames']==21
+        assert run('preview','v2.json','A','preview.mp4')['frames']==21
+        assert run('render','edit.json','out.mp4')['frames']==24
+        probe = run('probe','out.mp4')
+        assert probe['video'] and probe['audio'] and abs(probe['seconds']-.8)<.001, probe
+        assert len(run('sheet','out.mp4','out.jpg')['seconds'])==9
+        assert (tmp/'out.jpg').read_bytes().startswith(b'\xff\xd8')
