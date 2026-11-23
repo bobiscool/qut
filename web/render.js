@@ -25,7 +25,9 @@ async function media(url){
   const [width,height,fps]=video?[await video.getDisplayWidth(),await video.getDisplayHeight(),
     (await video.computePacketStats(120)).averagePacketRate]:[0,0,0];
   const seconds=await (video||audio).computeDuration();
-  const item={input,video,audio,info:{seconds,width,height,source_fps:fps,audio:!!audio,video:!!video}};
+  const vc=await video?.getCodec(),ac=await audio?.getCodec();
+  const video_codec=vc==='avc'?'h264':vc??null, audio_codec=ac??null;
+  const item={input,video,audio,info:{video_codec,audio_codec,seconds,width,height,source_fps:fps,audio:!!audio,video:!!video}};
   assets.set(url,item);
   return item;
 }
