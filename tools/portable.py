@@ -51,3 +51,26 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
         assert probe['video'] and probe['audio'] and abs(probe['seconds']-.8)<.001, probe
         assert len(run('sheet','out.mp4','out.jpg')['seconds'])==9
         assert (tmp/'out.jpg').read_bytes().startswith(b'\xff\xd8')
+        p = subprocess.Popen([exe,'studio','edit.json','--no-open'],cwd=tmp,env=env,stdout=subprocess.PIPE)
+        try:
+            url = json.loads(p.stdout.readline())['url']
+            assert url.startswith('http://127.0.0.1:')
+            def state(rev):
+                for _ in range(200):
+                    with urllib.request.urlopen(url+'state',timeout=5) as r:
+                        obj = json.load(r)
+                    if obj['revision']>=rev:
+                        return obj['versions'][0]
+                    time.sleep(.2)
+                raise AssertionError(obj)
+            a = state(1)
+            assert a['plan']['frames']==24
+            project.write_bytes((tmp/'v2.json').read_bytes())
+            b = state(2)
+            assert b['plan']['frames']==21 and b['file']!=a['file']
+            req = urllib.request.Request(url+b['file'],headers={'Range':'bytes=0-15'})
+            with urllib.request.urlopen(req,timeout=5) as r:
+                assert r.status==206 and b'ftyp' in r.read()
+        finally:
+            p.terminate()
+            p.wait(timeout=10)
