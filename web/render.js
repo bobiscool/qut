@@ -158,8 +158,9 @@ async function mix(p,first,last){
 }
 async function capability(width,height,frameRate){
   registerAacEncoder();
-  const avc=await canEncodeVideo('avc',{width,height,frameRate,bitrate:4000000});
-  return {avc,aac:'wasm',video_decoder:!!globalThis.VideoDecoder};
+  const config={width,height,frameRate,bitrate:clamp(Math.round(width*height*frameRate*.16),1200000,64000000)};
+  const supports=codec=>canEncodeVideo(codec,config).catch(()=>false);
+  return {avc:await supports('avc'),hevc:await supports('hevc'),aac:'wasm',video_decoder:!!globalThis.VideoDecoder,config};
 }
 async function run(job){
   if(job.doctor)return capability(1280,720,30);
@@ -170,10 +171,11 @@ async function run(job){
   if(!job.out)return {valid:true};
   const {width,height,fps}=p;
   const caps=await capability(width,height,fps);
-  if(!caps.avc)throw Error('No WebCodecs H.264 encoder for this profile. Try Chrome or Edge, or reduce resolution.');
+  const codec=job.codec==='hevc'?'hevc':'avc';
+  if(!caps[codec])throw Error('No WebCodecs '+job.codec+' encoder for '+width+'x'+height+' at '+fps+' fps. Try another browser or output codec.');
   const canvas=new OffscreenCanvas(width,height),ctx=canvas.getContext('2d',{alpha:false});
   const target=new BufferTarget(),out=new Output({format:new Mp4OutputFormat(),target});
-  const video=new CanvasSource(canvas,{codec:'avc',bitrate:clamp(Math.round(width*height*fps*.16),1200000,64000000),keyFrameInterval:1});
+  const video=new CanvasSource(canvas,{codec,bitrate:caps.config.bitrate,keyFrameInterval:1});
   out.addVideoTrack(video,{frameRate:fps});
   const pcm=await mix(p,first,last);
   // Fixed AAC-LC backend across platforms. Trim its one-packet priming delay via an MP4 edit list.
