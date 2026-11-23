@@ -272,7 +272,9 @@ static NSDictionary *work(NSDictionary *request){
         video.animationTool=[AVVideoCompositionCoreAnimationTool videoCompositionCoreAnimationToolWithPostProcessingAsVideoLayer:base inLayer:root];
         [CATransaction commit];
     }
-    AVAssetExportSession *s=[[AVAssetExportSession alloc] initWithAsset:movie presetName:AVAssetExportPresetHighestQuality];
+    NSString *codec=request[@"codec"]?:@"h264";
+    NSString *preset=[codec isEqual:@"hevc"]?AVAssetExportPresetHEVCHighestQuality:AVAssetExportPresetHighestQuality;
+    AVAssetExportSession *s=[[AVAssetExportSession alloc] initWithAsset:movie presetName:preset];
     if(!s||![s.supportedFileTypes containsObject:AVFileTypeMPEG4])return fail(@"MP4 export unavailable");
     s.outputURL=[NSURL fileURLWithPath:request[@"out"]];s.outputFileType=AVFileTypeMPEG4;
     int first=num(request,@"start"),count=num(request,@"length");
@@ -285,7 +287,7 @@ static NSDictionary *work(NSDictionary *request){
         return fail([NSString stringWithFormat:@"%@ %@",s.error,s.error.userInfo[NSUnderlyingErrorKey]?:@""]);
     }
     NSDictionary *info=metadata(loadAsset(request[@"out"]));
-    if(![info[@"video"] boolValue]||[info[@"width"] intValue]!=canvas.width||[info[@"height"] intValue]!=canvas.height||
+    if(![info[@"video_codec"] isEqual:codec]||![info[@"video"] boolValue]||[info[@"width"] intValue]!=canvas.width||[info[@"height"] intValue]!=canvas.height||
        fabs([info[@"seconds"] doubleValue]-(double)count/fps)>0.5/fps|| (count==n&&mix.count&&![info[@"audio"] boolValue]))
         return fail([NSString stringWithFormat:@"unexpected export metadata: %@",info]);
     return info;
