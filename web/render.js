@@ -56,7 +56,8 @@ async function prepare(plan){
       const item=await media(source(c));
       const track=c.audio?item.audio:item.video;
       if(!track)throw Error(c.audio?'missing audio':'missing video');
-      if(!await track.canDecode())throw Error("browser cannot decode this source");
+      if(!await track.canDecode())throw Error("cannot decode "+(c.audio?item.info.audio_codec:item.info.video_codec));
+      if(c.src&&c.gain&&item.audio&&!await item.audio.canDecode())throw Error("cannot decode "+item.info.audio_codec+" audio");
       const end=(c.start+(c.take??c.frames))/plan.fps;
       if(end>await track.computeDuration()+.0001)throw Error("source range out of bounds");
       c.info=item;
