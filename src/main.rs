@@ -330,6 +330,9 @@ fn run(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
     let at = |s: &String| cwd.join(s);
     match args {
+        [a, b, s, options @ ..] if a == "doctor" && b == "project" => {
+            diagnose(&at(s), output_codec(options)?)
+        }
         [a] if a == "doctor" => web::status(),
         [a, b] if a == "doctor" && b == "web" => web::call(json!({"doctor":true})),
         [a, b] if a == "add" && b == "web" => web::add(),
@@ -343,7 +346,7 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"validation":"structure_and_paths_only","plan":p}))
         }
         [] => Ok(
-            json!({"commands":["help","doctor","add web","doctor web","remove web","compile PROJECT","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a] if a == "--version" => Ok(json!({"version":env!("CARGO_PKG_VERSION")})),
