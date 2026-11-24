@@ -28,3 +28,20 @@ audio = {'wav.wav':'pcm_s16le','aac.m4a':'aac','mp3.mp3':'libmp3lame','flac.flac
 for name,params in videos.items(): make(name,*params)
 for name,codec in audio.items(): make(name,'','-c:a '+codec)
 if '--fixtures' in sys.argv:sys.exit(0)
+report={}
+for backend in ['apple','web']:
+    def q(*args):
+        env=dict(os.environ,PATH='/usr/bin:/bin',QUT_BACKEND=backend)
+        r=sp.run([binary,*args],capture_output=True,timeout=90,env=env)
+        res=json.loads(r.stdout)
+        if not res['ok']:raise RuntimeError(res['error'])
+        return res['data']
+    for name in [*videos,*audio,'hevc-out','4k-hevc-out']:
+        hevc=name.endswith('-out')
+        src=('4k.mp4' if name.startswith('4k') else 'h264.mp4') if name in audio or hevc else name
+        clip=dict(src=src,id='a',frames=18,gain=0 if name in audio else 1,to=[1.1,.52,.5])
+        w,h=(3840,2160) if src=='4k.mp4' else (640,360)
+        layers=[dict(id='b',on='a',audio=name,frames=18)] if name in audio else []
+        Path('edit.json').write_text(json.dumps(dict(width=w,height=h,fps=30,clips=[clip],layers=layers)))
+        out=backend+'-'+name+'-result.mp4'
+        row=report[backend+'/'+name]={'metadata':False,'plan':False,'render':False}
