@@ -45,6 +45,10 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
         (tmp/'change.json').write_text('{"A":{"frames":21}}')
         run('patch','edit.json','change.json','v2.json')
         assert run('plan','v2.json')['frames']==21
+        test = run('doctor','project','v2.json')
+        assert test['sample_frames']==21 and test['sample_export']['video_codec']=='h264'
+        run('render','v2.json','bad.mp4','--codec','invalid',ok=False)
+        assert not (tmp/'bad.mp4').exists()
         assert run('preview','v2.json','A','preview.mp4')['frames']==21
         assert run('render','edit.json','out.mp4')['frames']==24
         probe = run('probe','out.mp4')

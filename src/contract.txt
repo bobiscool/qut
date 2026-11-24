@@ -1,7 +1,8 @@
 qut 0.2 • macOS (Apple by default), Windows and Linux (web)
 doctor returns byte counts and backend. For web, run add web once (offline) then doctor web. Require avc=true. Set QUT_BROWSER to an installed Chrome or Edge executable if needed. remove web uninstalls the addon. QUT_BACKEND=web selects it on Mac.
 compile PROJECT.json checks structure and local paths without a browser. plan also checks source media with the selected backend.
-probe FILE | plan PROJECT.json | render PROJECT.json NEW.mp4 | patch PROJECT.json CHANGES.json NEW.json
+probe FILE reports input codecs. doctor project PROJECT.json [--codec h264|hevc] checks the plan and test-exports up to the first second only. On Mac, if the default fails and web passes, apply the returned render_env to subsequent commands.
+plan PROJECT.json | render PROJECT.json NEW.mp4 [--codec h264|hevc] | patch PROJECT.json CHANGES.json NEW.json
 Every time is a whole project frame. Project paths are relative to the JSON file.
 {"width":1280,"height":720,"fps":30,"clips":[{"id":"A","src":"movie.mp4","start":0,"frames":60},{"id":"B","src":"movie.mp4","start":65,"take":30,"frames":60,"dissolve":6,"from":[1,0.5,0.5],"to":[1.3,0.6,0.4]}],"layers":[{"id":"title","text":"Hello","on":"A","offset":5,"frames":36,"rect":[0.1,0.7,0.8,0.2],"fade":4,"size":42,"color":"FFFFFF","background":"00000099"}]}
 Clips append in order. take = source duration (defaults to frames). dissolve overlaps the previous clip. Camera = [zoom,normalized focus x,y]. Clip gain 0..1.

@@ -25,7 +25,9 @@ async function media(url){
   const [width,height,fps]=video?[await video.getDisplayWidth(),await video.getDisplayHeight(),
     (await video.computePacketStats(120)).averagePacketRate]:[0,0,0];
   const seconds=await (video||audio).computeDuration();
-  const item={input,video,audio,info:{seconds,width,height,source_fps:fps,audio:!!audio,video:!!video}};
+  const vc=await video?.getCodec(),ac=await audio?.getCodec();
+  const video_codec=vc==='avc'?'h264':vc??null, audio_codec=ac??null;
+  const item={input,video,audio,info:{video_codec,audio_codec,seconds,width,height,source_fps:fps,audio:!!audio,video:!!video}};
   assets.set(url,item);
   return item;
 }
@@ -54,7 +56,8 @@ async function prepare(plan){
       const item=await media(source(c));
       const track=c.audio?item.audio:item.video;
       if(!track)throw Error(c.audio?'missing audio':'missing video');
-      if(!await track.canDecode())throw Error("browser cannot decode this source");
+      if(!await track.canDecode())throw Error("cannot decode "+(c.audio?item.info.audio_codec:item.info.video_codec));
+      if(c.src&&c.gain&&item.audio&&!await item.audio.canDecode())throw Error("cannot decode "+item.info.audio_codec+" audio");
       const end=(c.start+(c.take??c.frames))/plan.fps;
       if(end>await track.computeDuration()+.0001)throw Error("source range out of bounds");
       c.info=item;
@@ -155,8 +158,9 @@ async function mix(p,first,last){
 }
 async function capability(width,height,frameRate){
   registerAacEncoder();
-  const avc=await canEncodeVideo('avc',{width,height,frameRate,bitrate:4000000});
-  return {avc,aac:'wasm',video_decoder:!!globalThis.VideoDecoder};
+  const config={width,height,frameRate,bitrate:clamp(Math.round(width*height*frameRate*.16),1200000,64000000)};
+  const supports=codec=>canEncodeVideo(codec,config).catch(()=>false);
+  return {avc:await supports('avc'),hevc:await supports('hevc'),aac:'wasm',video_decoder:!!globalThis.VideoDecoder,config};
 }
 async function run(job){
   if(job.doctor)return capability(1280,720,30);
@@ -167,10 +171,11 @@ async function run(job){
   if(!job.out)return {valid:true};
   const {width,height,fps}=p;
   const caps=await capability(width,height,fps);
-  if(!caps.avc)throw Error('No WebCodecs H.264 encoder for this profile. Try Chrome or Edge, or reduce resolution.');
+  const codec=job.codec==='hevc'?'hevc':'avc';
+  if(!caps[codec])throw Error('No WebCodecs '+job.codec+' encoder for '+width+'x'+height+' at '+fps+' fps. Try another browser or output codec.');
   const canvas=new OffscreenCanvas(width,height),ctx=canvas.getContext('2d',{alpha:false});
   const target=new BufferTarget(),out=new Output({format:new Mp4OutputFormat(),target});
-  const video=new CanvasSource(canvas,{codec:'avc',bitrate:clamp(Math.round(width*height*fps*.16),1200000,64000000),keyFrameInterval:1});
+  const video=new CanvasSource(canvas,{codec,bitrate:caps.config.bitrate,keyFrameInterval:1});
   out.addVideoTrack(video,{frameRate:fps});
   const pcm=await mix(p,first,last);
   // Fixed AAC-LC backend across platforms. Trim its one-packet priming delay via an MP4 edit list.
@@ -188,7 +193,7 @@ async function run(job){
   })()]);
   await out.finalize();
   await upload(target.buffer);
-  return {video:true,audio:!!pcm,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
+  return {video:true,audio:!!pcm,video_codec:job.codec,audio_codec:pcm?'aac':null,aac:pcm?caps.aac:null,width,height,source_fps:fps,seconds:length/fps};
 }
 async function finish(x){await fetch('done',{method:'POST',body:JSON.stringify(x)})}
 fetch('job').then(r=>r.json()).then(run).then(finish).catch(e=>finish({error:e.message||String(e)}));

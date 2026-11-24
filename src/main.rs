@@ -243,9 +243,9 @@ fn create_file(path: &Path, bytes: &[u8]) -> Res<()> {
     f.write_all(bytes).map_err(|e| e.to_string())
 }
 fn export(v: &Value, out: &Path) -> Res<Value> {
-    render_range(v, out, 0, v["frames"].as_u64().unwrap())
+    render_range(v, out, 0, v["frames"].as_u64().unwrap(), "h264")
 }
-fn render_range(v: &Value, out: &Path, start: u64, frames: u64) -> Res<Value> {
+fn render_range(v: &Value, out: &Path, start: u64, frames: u64, codec: &str) -> Res<Value> {
     check(
         out.extension().is_some_and(|s| s == "mp4") && !out.exists(),
         "expected a new .mp4 path",
@@ -259,19 +259,80 @@ fn render_range(v: &Value, out: &Path, start: u64, frames: u64) -> Res<Value> {
             .unwrap()
             .as_nanos()
     ));
-    let result = engine::call(json!({"plan":v,"out":tmp,"start":start,"length":frames})).and_then(
-        |report| {
-            fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
-            Ok(json!({"file":out,"start":start,"frames":frames,"fps":v["fps"],"result":report}))
-        },
-    );
+    let result =
+        engine::call(json!({"plan":v,"out":tmp,"codec":codec,"start":start,"length":frames}))
+            .and_then(|report| {
+                fs::hard_link(&tmp, out).map_err(|e| e.to_string())?;
+                Ok(json!({"file":out,"start":start,"frames":frames,"fps":v["fps"],"result":report}))
+            });
     let _ = fs::remove_file(tmp);
     result
+}
+fn output_codec(options: &[String]) -> Res<&'static str> {
+    match options {
+        [] => Ok("h264"),
+        [flag, codec] if flag == "--codec" => match codec.as_str() {
+            "h264" | "avc" => Ok("h264"),
+            "hevc" | "h265" => Ok("hevc"),
+            _ => Err("expected --codec h264 or --codec hevc".into()),
+        },
+        _ => Err("expected --codec h264 or --codec hevc".into()),
+    }
+}
+// Exercise the actual composition and encoder, never present metadata as proof of export.
+fn test_project(file: &Path, codec: &str) -> Res<Value> {
+    let v = plan(read(file)?, file.parent().ok_or("invalid project path")?)?;
+    let count = v["frames"]
+        .as_u64()
+        .unwrap()
+        .min(v["fps"].as_u64().unwrap());
+    let tmp = env::temp_dir().join(format!("qut-check-{}.mp4", engine::nonce()?));
+    let result = render_range(&v, &tmp, 0, count, codec)?;
+    fs::remove_file(&tmp).map_err(|e| e.to_string())?;
+    Ok(
+        json!({"backend":engine::backend()?, "source_ranges_checked":true, "sample_start":0,
+        "sample_frames":count, "project_frames":v["frames"], "sample_export":result["result"]}),
+    )
+}
+// Only auto-select for diagnostics. A render must use the backend chosen by the caller.
+fn diagnose(file: &Path, codec: &str) -> Res<Value> {
+    let primary = test_project(file, codec);
+    #[cfg(target_os = "macos")]
+    if let Err(ref error) = primary {
+        if env::var_os("QUT_BACKEND").is_none()
+            && web::status()
+                .is_ok_and(|v| v["web"]["installed"] == true && v["web"]["browser"].is_string())
+        {
+            let output = process::Command::new(env::current_exe().map_err(|e| e.to_string())?)
+                .env("QUT_BACKEND", "web")
+                .args(["doctor", "project"])
+                .arg(file)
+                .args(["--codec", codec])
+                .output()
+                .map_err(|e| e.to_string())?;
+            let mut reply: Value =
+                serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+            if output.status.success() && reply["ok"] == true {
+                let mut report = reply["data"].take();
+                report["apple_error"] = json!(error);
+                report["render_env"] = json!({"QUT_BACKEND":"web"});
+                return Ok(report);
+            }
+            return Err(format!(
+                "apple: {error} / web: {}",
+                reply["error"].as_str().unwrap_or("test failed")
+            ));
+        }
+    }
+    primary
 }
 fn run(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
     let at = |s: &String| cwd.join(s);
     match args {
+        [a, b, s, options @ ..] if a == "doctor" && b == "project" => {
+            diagnose(&at(s), output_codec(options)?)
+        }
         [a] if a == "doctor" => web::status(),
         [a, b] if a == "doctor" && b == "web" => web::call(json!({"doctor":true})),
         [a, b] if a == "add" && b == "web" => web::add(),
@@ -285,7 +346,7 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"validation":"structure_and_paths_only","plan":p}))
         }
         [] => Ok(
-            json!({"commands":["help","doctor","add web","doctor web","remove web","compile PROJECT","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a] if a == "--version" => Ok(json!({"version":env!("CARGO_PKG_VERSION")})),
@@ -338,7 +399,7 @@ fn run(args: &[String]) -> Res<Value> {
             let start = at.saturating_sub(padding);
             let end = (at + shot["frames"].as_u64().unwrap() + padding)
                 .min(p["frames"].as_u64().unwrap());
-            render_range(&p, &cwd.join(o), start, end - start)
+            render_range(&p, &cwd.join(o), start, end - start, "h264")
         }
         [a, s] if a == "probe" => engine::call(json!({"src":media(&cwd,s)?})),
         [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?),
@@ -349,10 +410,11 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             engine::call(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
-        [a, s, o] if a == "render" => export(
-            &prepare(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?,
-            &at(o),
-        ),
+        [a, s, o, options @ ..] if a == "render" => {
+            let codec = output_codec(options)?;
+            let v = prepare(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?;
+            render_range(&v, &at(o), 0, v["frames"].as_u64().unwrap(), codec)
+        }
         [a, s, e, o] if a == "patch" => {
             let src = at(s);
             let out = at(o);
