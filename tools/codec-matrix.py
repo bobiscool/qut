@@ -45,3 +45,23 @@ for backend in ['apple','web']:
         Path('edit.json').write_text(json.dumps(dict(width=w,height=h,fps=30,clips=[clip],layers=layers)))
         out=backend+'-'+name+'-result.mp4'
         row=report[backend+'/'+name]={'metadata':False,'plan':False,'render':False}
+        try:
+            info=q('probe',name if name in audio else src)
+            row.update(metadata=True,video_codec=info.get('video_codec'),audio_codec=info.get('audio_codec'))
+            q('plan','edit.json')
+            row.update(plan=True)
+            data=q('render','edit.json',out,'--codec','hevc' if hevc else 'h264')
+            v=json.loads(run('ffprobe','-v','error','-show_streams','-of','json',out))['streams']
+            video=next(i for i in v if i['codec_type']=='video')
+            sound=next(i for i in v if i['codec_type']=='audio')
+            assert (video['width'],video['height'],int(video['nb_frames']))==(w,h,18)
+            assert video['codec_name']==('hevc' if hevc else 'h264') and sound['codec_name']=='aac'
+            pixels=run('ffmpeg','-v','error','-i',out,'-vf','scale=16:9','-pix_fmt','rgb24','-f','rawvideo','-')
+            assert len(pixels)==18*16*9*3 and all(max(pixels[i:i+432])>100 for i in range(0,len(pixels),432))
+            samples=array.array('f');samples.frombytes(run('ffmpeg','-v','error','-i',out,'-vn','-ac','1','-ar','48000','-f','f32le','-'))
+            assert .58<len(samples)/48000<.65 and math.sqrt(sum(x*x for x in samples)/len(samples))>.01
+            row.update(render=True,output=video['codec_name']+'+'+sound['codec_name'])
+        except Exception as e:
+            row['error']=str(e).replace(str(work),'[fixture]')[:185]
+        print(backend,name,row,flush=True)
+        Path('report.json').write_text(json.dumps(report,indent=2)+'\n')
