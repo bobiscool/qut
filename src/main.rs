@@ -399,7 +399,7 @@ fn run(args: &[String]) -> Res<Value> {
             let start = at.saturating_sub(padding);
             let end = (at + shot["frames"].as_u64().unwrap() + padding)
                 .min(p["frames"].as_u64().unwrap());
-            render_range(&p, &cwd.join(o), start, end - start)
+            render_range(&p, &cwd.join(o), start, end - start, "h264")
         }
         [a, s] if a == "probe" => engine::call(json!({"src":media(&cwd,s)?})),
         [a, s] if a == "plan" => plan(read(&at(s))?, at(s).parent().ok_or("invalid project")?),
@@ -410,10 +410,11 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             engine::call(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
-        [a, s, o] if a == "render" => export(
-            &prepare(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?,
-            &at(o),
-        ),
+        [a, s, o, options @ ..] if a == "render" => {
+            let codec = output_codec(options)?;
+            let v = prepare(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?;
+            render_range(&v, &at(o), 0, v["frames"].as_u64().unwrap(), codec)
+        }
         [a, s, e, o] if a == "patch" => {
             let src = at(s);
             let out = at(o);
