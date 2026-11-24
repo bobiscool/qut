@@ -268,6 +268,64 @@ fn render_range(v: &Value, out: &Path, start: u64, frames: u64, codec: &str) -> 
     let _ = fs::remove_file(tmp);
     result
 }
+fn output_codec(options: &[String]) -> Res<&'static str> {
+    match options {
+        [] => Ok("h264"),
+        [flag, codec] if flag == "--codec" => match codec.as_str() {
+            "h264" | "avc" => Ok("h264"),
+            "hevc" | "h265" => Ok("hevc"),
+            _ => Err("expected --codec h264 or --codec hevc".into()),
+        },
+        _ => Err("expected --codec h264 or --codec hevc".into()),
+    }
+}
+// Exercise the actual composition and encoder, never present metadata as proof of export.
+fn test_project(file: &Path, codec: &str) -> Res<Value> {
+    let v = plan(read(file)?, file.parent().ok_or("invalid project path")?)?;
+    let count = v["frames"]
+        .as_u64()
+        .unwrap()
+        .min(v["fps"].as_u64().unwrap());
+    let tmp = env::temp_dir().join(format!("qut-check-{}.mp4", engine::nonce()?));
+    let result = render_range(&v, &tmp, 0, count, codec)?;
+    fs::remove_file(&tmp).map_err(|e| e.to_string())?;
+    Ok(
+        json!({"backend":engine::backend()?, "source_ranges_checked":true, "sample_start":0,
+        "sample_frames":count, "project_frames":v["frames"], "sample_export":result["result"]}),
+    )
+}
+// Only auto-select for diagnostics. A render must use the backend chosen by the caller.
+fn diagnose(file: &Path, codec: &str) -> Res<Value> {
+    let primary = test_project(file, codec);
+    #[cfg(target_os = "macos")]
+    if let Err(ref error) = primary {
+        if env::var_os("QUT_BACKEND").is_none()
+            && web::status()
+                .is_ok_and(|v| v["web"]["installed"] == true && v["web"]["browser"].is_string())
+        {
+            let output = process::Command::new(env::current_exe().map_err(|e| e.to_string())?)
+                .env("QUT_BACKEND", "web")
+                .args(["doctor", "project"])
+                .arg(file)
+                .args(["--codec", codec])
+                .output()
+                .map_err(|e| e.to_string())?;
+            let mut reply: Value =
+                serde_json::from_slice(&output.stdout).map_err(|e| e.to_string())?;
+            if output.status.success() && reply["ok"] == true {
+                let mut report = reply["data"].take();
+                report["apple_error"] = json!(error);
+                report["render_env"] = json!({"QUT_BACKEND":"web"});
+                return Ok(report);
+            }
+            return Err(format!(
+                "apple: {error} / web: {}",
+                reply["error"].as_str().unwrap_or("test failed")
+            ));
+        }
+    }
+    primary
+}
 fn run(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
     let at = |s: &String| cwd.join(s);
