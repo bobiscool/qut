@@ -29,3 +29,7 @@
 
 合计 Apple 12/15、Chrome 14/15，合并覆盖 15 种样本。每次任务使用一个后端。若同一工程同时包含只有不同后端能解码的源片，仍可能需要先转码。没有验证 HDR 色彩保真、10 位输出、4K 长片或所有容器和编码组合。
 
+`qut doctor project` 在本机对 ProRes 返回 apple，对 AV1、VP9 和 MKV 返回 web 和所需环境变量。该命令只实际试导出开头至多一秒。正式渲染、预览和 Studio 需显式使用诊断返回的 `render_env`。在执行完整项目之前，仍可用 `preview` 单独验证靠后的镜头。
+
+Web 扩展复用浏览器 [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API) 编解码视频，浏览器构建、操作系统、分辨率及驱动都会影响结果。AAC 使用 [WASM 编码模块](../web/THIRD_PARTY.md)。Web 在内存中混合双声道 48 kHz 音频，混音区间最长 20 分钟，变速会改变音高，输出 MP4 也暂存在内存中。建议短项目先行，按需要切段。
+
