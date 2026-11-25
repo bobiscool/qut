@@ -39,13 +39,26 @@ Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可�
 ```sh
 qut probe source.mp4
 qut sheet source.mp4 contact.jpg
+qut compile edit.json
 qut plan edit.json
+qut doctor project edit.json --codec hevc
 qut preview edit.json main shot.mp4
 qut render edit.json final.mp4
 qut review review-folder edit.json
 ```
 
-`plan` 检查文件、轨道、越界、ID 和叠化重叠。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
+`compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
+
+## 编码与导出
+
+`qut probe source.mp4` 返回源片的 `video_codec` 和 `audio_codec`。工程时间线可以保持不变，默认导出 H.264，指定 `--codec hevc` 可导出 H.265。有音轨时输出 AAC。建议 AI 先按目标编码试导出。
+
+```sh
+qut doctor project edit.json --codec hevc
+qut render edit.json final-hevc.mp4 --codec hevc
+```
+
+`doctor project` 会检查全工程素材范围，再按原尺寸试导出开头最多一秒，随后删除临时成片。只有这个片段通过实际编码检查。Mac 在没有指定后端时会先试 Apple，若失败再尝试本机已启用的 Web 扩展。结果包含 `render_env` 时，AI 应把里面的环境变量应用到后续 `render`、`preview` 和 `studio`。例如 `QUT_BACKEND=web qut render edit.json final-hevc.mp4 --codec hevc`。指定后端的任务不会自动改用另一种编码。字幕、画面颜色和变速音频在两个后端间可能有差异。
 
 ## 给 AI 的工程格式
 
