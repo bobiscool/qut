@@ -1,8 +1,12 @@
 # Qut
 
-一个让 AI 操作、让人审片的本地剪辑器。AI 写 JSON，Rust 把镜头、转场和音轨算成按帧定位的时间线，macOS 负责合成与编码。Studio 跟随工程更新，浏览器只管播放和查看轨道。
+Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转场和音轨在时间线上的帧位。人可以在 Studio 里看轨道、逐帧审片、比较改动。所有操作都在本机完成，推理由调用它的 AI 负责。
 
-当前版本为 macOS Apple Silicon 开发版。CLI、审片页、监视服务和原生桥接代码都装在一个可执行文件里。运行时依赖 macOS 公开框架，不需要安装 FFmpeg、Node.js、Python、iMovie 或模型。推理由调用它的 AI 负责。
+## 0.2 开发版
+
+- **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
+- **Windows x64、Linux x64 / ARM64** 使用同一套 Rust 工程命令。编译工程可独立运行，剪辑预览和导出需 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 也可通过 `QUT_BACKEND=web` 切换。各平台实测范围见[验收记录](docs/portable.md)。
+- **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
 
 ## 快速开始
 
