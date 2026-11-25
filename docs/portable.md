@@ -40,3 +40,8 @@ Web 扩展复用浏览器 [WebCodecs](https://developer.mozilla.org/en-US/docs/W
 - Mac 安装 `qut add web` 后执行 `python3 tools/codec-matrix.py`。测试工具使用 FFmpeg 和 ffprobe 制作小样并独立解码验证，Qut 进程的 PATH 只含系统目录。
 - `python3 tools/verify.py` 运行合成素材回归。附加旧工程 samples 路径会增加两条 59.5 秒 1080p60 横竖屏样本。加 `QUT_BACKEND=web` 重跑浏览器后端。旧工程的素材和绝对路径不随仓库分发。
 
+## 完整回归结果
+
+最终构建在 [Apple 原生](0.2-apple.json) 和 [Chrome Web](0.2-web.json) 各通过 142 项断言。每条 59.5 秒长样片均输出并解码了 3,570 帧。音频独立解码后 Apple 为 59.50 秒，Web 为 59.52 秒。Web 的 AAC 包尾部会有少量补齐。定位测试的声音落在第 50 至第 149 个 10 毫秒窗口。两种后端都通过了 100 段切点、叠化、快慢速、定格、镜像、画中画、图片与文字时窗、局部预览和防覆盖测试。
+
+两套测试串行执行。横屏与竖屏各一次导出时长在 Apple 为 34.10 秒和 26.64 秒，在 Chrome 为 12.37 秒和 12.38 秒。编码预设、输出文件大小及后台负载不同，这些数字只能反映各自这一次导出的用时。
