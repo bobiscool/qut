@@ -33,3 +33,10 @@
 
 Web 扩展复用浏览器 [WebCodecs](https://developer.mozilla.org/en-US/docs/Web/API/WebCodecs_API) 编解码视频，浏览器构建、操作系统、分辨率及驱动都会影响结果。AAC 使用 [WASM 编码模块](../web/THIRD_PARTY.md)。Web 在内存中混合双声道 48 kHz 音频，混音区间最长 20 分钟，变速会改变音高，输出 MP4 也暂存在内存中。建议短项目先行，按需要切段。
 
+## 复现
+
+- `cargo build --release --locked` 后运行 `python3 tools/portable.py`。脚本使用独立扩展目录及自带的 1 秒蓝底音调小样，验证重复安装、拒绝未识别文件、缺少浏览器、局部与完整输出、Studio 自动刷新及移除。`--offline` 跳过浏览器。三个系统都配置了[自动化任务](../.github/workflows/portable.yml)，尚未获得远端运行结果。
+- 交叉构建使用 `tools/cross-build.sh`。需要 Rust Linux musl 两种目标和 Windows MSVC x64 目标、rust-lld、lld-link 和已就绪的 xwin SDK。运行 `python3 tools/package.py` 检查预算和 ZIP 内文件。打包校验和随四份 ZIP 写入 dist/0.2。
+- Mac 安装 `qut add web` 后执行 `python3 tools/codec-matrix.py`。测试工具使用 FFmpeg 和 ffprobe 制作小样并独立解码验证，Qut 进程的 PATH 只含系统目录。
+- `python3 tools/verify.py` 运行合成素材回归。附加旧工程 samples 路径会增加两条 59.5 秒 1080p60 横竖屏样本。加 `QUT_BACKEND=web` 重跑浏览器后端。旧工程的素材和绝对路径不随仓库分发。
+
