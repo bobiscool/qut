@@ -10,11 +10,24 @@ Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转�
 
 ## 快速开始
 
-从源码构建需要 Rust、Cargo、Xcode 命令行工具和 macOS SDK。命令中的视频用你自己的素材替换。
+解压对应平台的程序，放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
 
 ```sh
 cargo build --release --locked
 export PATH="$PWD/target/release:$PATH"
+qut doctor
+```
+
+如果 `data.backend` 为 `web`，AI 可读取 `data.web.installed` 和 `data.web.with_web_bytes` 决定是否安装。缺少扩展时执行第一行，再执行第二行确认浏览器能编码 H.264。仅支持随程序内置的扩展名，重复安装只保留一份。
+
+```sh
+qut add web
+qut doctor web
+```
+
+`doctor web` 的 `avc` 和 `video_decoder` 应均为 true。浏览器可执行文件找不到时，将 `QUT_BROWSER` 设置为绝对路径。实际源片能否解码还需执行 `plan`。用 `qut remove web` 卸载。默认安装到 `~/.qut/addons/web.js`，Windows 使用 `%LOCALAPPDATA%\.qut\addons\web.js`。可指定 `QUT_HOME`。文件冲突时不覆盖，跨版本更新可先用旧程序卸载再安装。
+
+```sh
 qut init source.mp4 edit.json
 qut studio edit.json
 ```
