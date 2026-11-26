@@ -1,4 +1,6 @@
-# 1.5 MB 目标下的剪辑范围
+# Qut 剪辑范围与体积预算
+
+下表以 0.1 原生能力为基线。0.2 新增可选 Web 后端和 `compile` 命令，各系统的验证范围见[跨平台记录](portable.md)。
 
 这份表是 Qut 的产品取舍。编号来自以前的离线功能清单，用于跟踪范围，不能当成其他产品实现细节的证据。AICut 的轨道验收提醒我们，时间线上有一个块，还要证明导出后有对应的像素或声音。另一个重点是播放器使用自身时钟，只有用户定位或换片时才主动 seek。
 
@@ -21,5 +23,5 @@
 
 - 借鉴 [Sculta](https://github.com/wrong-nebula/sculta) 的小型命令入口，给每个镜头稳定 ID。模型可先得到时间线、再看九帧缩略图与局部成片。工具本身没有大模型和在线服务。
 - 参考 [Remotion Studio](https://www.remotion.dev/docs/studio) 的运行方式。Qut 的本地页面只接收编译结果和只读时间线，没有内置 JS 运行时。每次改文件会重编受影响的整条预览。精确查看短片段用 preview。
-- 类似 [AgentCut](https://github.com/wuwangzhang1216/agentcut) 的工程与操作分离。Qut 目前用 Rust 组织时间线，Objective-C 连接 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets)，运行时不打包编解码器。
-- 1.5 MB 限制以解压后的所有必需分发文件合计计。机器内置框架、用户素材、成片、缓存和编译工具另计。先守住帧精度、可观察性和局部修改，再逐项评估新的原生效果。所有能力以实测平台和输入范围为准。
+- 类似 [AgentCut](https://github.com/wuwangzhang1216/agentcut) 的工程与操作分离。Qut 目前用 Rust 组织时间线，Objective-C 连接 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets)，原生后端使用系统编解码器。Web 后端复用浏览器视频能力，自带 AAC 编码模块。
+- 主程序目标小于 1,500,000 字节。0.2 的程序与已展开扩展合计小于 4,000,000 字节。已有浏览器、机器内置框架、用户素材、成片、缓存和编译工具另计。先守住帧精度、可观察性和局部修改，再逐项评估新的原生效果。所有能力以实测平台和输入范围为准。

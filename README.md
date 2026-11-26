@@ -1,16 +1,33 @@
 # Qut
 
-一个让 AI 操作、让人审片的本地剪辑器。AI 写 JSON，Rust 把镜头、转场和音轨算成按帧定位的时间线，macOS 负责合成与编码。Studio 跟随工程更新，浏览器只管播放和查看轨道。
+Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转场和音轨在时间线上的帧位。人可以在 Studio 里看轨道、逐帧审片、比较改动。所有操作都在本机完成，推理由调用它的 AI 负责。
 
-当前版本为 macOS Apple Silicon 开发版。CLI、审片页、监视服务和原生桥接代码都装在一个可执行文件里。运行时依赖 macOS 公开框架，不需要安装 FFmpeg、Node.js、Python、iMovie 或模型。推理由调用它的 AI 负责。
+## 0.2 开发版
+
+- **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
+- **Windows x64、Linux x64 / ARM64** 使用同一套 Rust 工程命令。编译工程可独立运行，剪辑预览和导出需 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 也可通过 `QUT_BACKEND=web` 切换。各平台实测范围见[验收记录](docs/portable.md)。
+- **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
 
 ## 快速开始
 
-从源码构建需要 Rust、Cargo、Xcode 命令行工具和 macOS SDK。命令中的视频用你自己的素材替换。
+解压对应平台的程序，放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
 
 ```sh
 cargo build --release --locked
 export PATH="$PWD/target/release:$PATH"
+qut doctor
+```
+
+如果 `data.backend` 为 `web`，AI 可读取 `data.web.installed` 和 `data.web.with_web_bytes` 决定是否安装。缺少扩展时执行第一行，再执行第二行确认浏览器能编码 H.264。仅支持随程序内置的扩展名，重复安装只保留一份。
+
+```sh
+qut add web
+qut doctor web
+```
+
+`doctor web` 的 `avc` 和 `video_decoder` 应均为 true。浏览器可执行文件找不到时，将 `QUT_BROWSER` 设置为绝对路径。实际源片能否解码还需执行 `plan`。用 `qut remove web` 卸载。默认安装到 `~/.qut/addons/web.js`，Windows 使用 `%LOCALAPPDATA%\.qut\addons\web.js`。可指定 `QUT_HOME`。文件冲突时不覆盖，跨版本更新可先用旧程序卸载再安装。
+
+```sh
 qut init source.mp4 edit.json
 qut studio edit.json
 ```
@@ -22,13 +39,26 @@ Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可�
 ```sh
 qut probe source.mp4
 qut sheet source.mp4 contact.jpg
+qut compile edit.json
 qut plan edit.json
+qut doctor project edit.json --codec hevc
 qut preview edit.json main shot.mp4
 qut render edit.json final.mp4
 qut review review-folder edit.json
 ```
 
-`plan` 检查文件、轨道、越界、ID 和叠化重叠。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
+`compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
+
+## 编码与导出
+
+`qut probe source.mp4` 返回源片的 `video_codec` 和 `audio_codec`。工程时间线可以保持不变，默认导出 H.264，指定 `--codec hevc` 可导出 H.265。有音轨时输出 AAC。建议 AI 先按目标编码试导出。
+
+```sh
+qut doctor project edit.json --codec hevc
+qut render edit.json final-hevc.mp4 --codec hevc
+```
+
+`doctor project` 会检查全工程素材范围，再按原尺寸试导出开头最多一秒，随后删除临时成片。只有这个片段通过实际编码检查。Mac 在没有指定后端时会先试 Apple，若失败再尝试本机已启用的 Web 扩展。结果包含 `render_env` 时，AI 应把里面的环境变量应用到后续 `render`、`preview` 和 `studio`。例如 `QUT_BACKEND=web qut render edit.json final-hevc.mp4 --codec hevc`。指定后端的任务不会自动改用另一种编码。字幕、画面颜色和变速音频在两个后端间可能有差异。
 
 ## 给 AI 的工程格式
 
@@ -66,4 +96,4 @@ qut studio demo/01-装睡.json demo/02-慢镜回放.json
 
 在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
 
-[验证报告](docs/verification.md) 记录复现方法和单机数据。[功能取舍](docs/scope.md) 区分已经交付和仍待实现的能力。当前只验证了 M1 Max 上的 macOS 26.5.1。发行件尚未做 Developer ID 公证，源码构建可用于本机试验。
+[0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。发行件还未签发 Developer ID 公证或 Windows 发行签名。公开分发前还要核对[第三方组件](web/THIRD_PARTY.md)。
