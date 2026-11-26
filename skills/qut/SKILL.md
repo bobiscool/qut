@@ -1,0 +1,28 @@
+---
+name: qut
+description: 用 Qut CLI 实际剪辑本地视频或修改 Qut JSON 时间线，完成裁切、变速、定格、转场、字幕、画中画、配乐、音效、Studio 预览和 MP4 导出。适用于用户提供了素材或工程并希望得到剪辑结果的任务。
+---
+
+# Qut
+
+把需求落实成可重编的工程。用户要成片时，实际导出、查验并链接 MP4 和工程文件。只要求预览、方案或修改工程时，按要求控制范围。
+
+## 确认环境与素材
+
+- 用 `qut doctor` 查看版本、后端和体积，读 `qut help` 中当前版本的工程示例。PATH 缺少可执行文件时可查 `~/.local/bin/qut` 或当前 Qut 仓库的 release 构建。Skill 本身不含引擎。
+- macOS 默认使用 Apple。Windows 和 Linux 使用 Web。需要 Web 时，若 `data.web.installed` 为假、无文件冲突，且 `with_web_bytes` 小于 `limit_exclusive`，可运行 `qut add web` 离线安装内置扩展。用 `qut doctor web` 检查本机 Chrome 或 Edge，必要时将 `QUT_BROWSER` 指到已有浏览器的可执行文件。
+- 用 `qut probe FILE` 读取实际时长、音视频轨道和编码。用 `qut sheet FILE NEW.jpg` 查看九宫格与对应秒数。看图后再确定动作时刻和裁切焦点。若 Mac 原生无法读取源片，尝试在上述检查后用 `QUT_BACKEND=web` 重试。按用户指定的后端和格式执行。
+
+## 组织剪辑
+
+简单起剪可用 `qut init FILE NEW.json`。多镜头按 `qut help` 的格式直接写 UTF-8 JSON。素材路径相对工程，尽量把工程和素材放在一起。保留原片和已有工程，所有输出使用新路径。局部改动用 `qut patch OLD.json CHANGES.json NEW.json` 在同目录生成新版本。
+
+- 时间全部用整数工程帧。总帧数等于各镜头 `frames` 之和减去 `dissolve` 之和。后一个镜头带叠化。源片 `start` 和 `take` 也是工程帧，慢放时 `take` 小于 `frames`。定格用 `freeze:true`，省略 `take`，该段原声静音。
+- `from` 和 `to` 为覆盖画布后的缩放与归一化焦点。横转竖时，即使缩放为 1，两侧也会被裁掉。检查人物、动作对象及字幕安全区，必要时切镜或移动焦点。
+- 字幕、贴图、画中画、声音分别用图层。用 `on` 绑定镜头 ID，`offset` 可为负。音效对齐动作发生帧，音乐与原声混合要留余量。视觉层的 `rect` 为归一化左边、上边、宽和高。
+
+## 预检和交付
+
+1. `qut compile EDIT.json` 检查结构和路径。用 `qut doctor project EDIT.json --codec h264` 校验素材范围并按实际画幅试导开头至多一秒。需要 H.265 时用 `hevc`。若返回 `data.render_env.QUT_BACKEND` 为 `web`，后续处理这个工程时设置该环境变量。
+2. 用 `qut plan EDIT.json` 的 `at` 核对切点和图层。对较晚的关键动作可用 `qut preview EDIT.json SHOT_ID NEW.mp4` 局部检查。需要交互审片时用 `qut studio EDIT.json --no-open`，保持进程并提供它打印的本地地址。
+3. 用 `qut render EDIT.json NEW.mp4 --codec h264` 导出，保持与试导一致的编码。对成片再次 `probe` 和 `sheet`，核对总时长、尺寸、轨道、字幕和关键动作。音轨存在只能说明有轨道。涉及声音同步时，实际听取或采样核验，明确仍未验证的部分。

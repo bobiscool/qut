@@ -49,6 +49,14 @@ qut review review-folder edit.json
 
 `compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
+## 用 Codex Skill 剪一条短片
+
+先让当前终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 Codex 用户技能目录，默认位置为 `~/.codex/skills/qut`。如果设置了 `CODEX_HOME`，则放在它下面的 `skills/qut`。Skill 只包含剪辑指引和界面信息，复用本机的 Qut。
+
+在 Codex 中输入 `$qut`，给出素材和想要的效果。
+
+[《谁碰了我的杯子？》](demo/03-谁碰了我的杯子.json) 是一次独立试剪的结果，使用 8 个镜头、2 条字幕和 6 段声音。运行 `qut studio demo/03-谁碰了我的杯子.json` 可逐帧查看。Skill 不改变运行时依赖，示例素材的生成方式见下文。
+
 ## 编码与导出
 
 `qut probe source.mp4` 返回源片的 `video_codec` 和 `audio_codec`。工程时间线可以保持不变，默认导出 H.264，指定 `--codec hevc` 可导出 H.265。有音轨时输出 AAC。建议 AI 先按目标编码试导出。
@@ -87,7 +95,7 @@ qut render edit.json final-hevc.mp4 --codec hevc
 
 ## 样片和验证
 
-[两版猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
+[三版猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
 
 ```sh
 demo/build-fixtures.sh

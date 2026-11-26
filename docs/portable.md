@@ -5,9 +5,9 @@
 | 目标 | 程序 | 程序加展开的 Web 扩展 | ZIP | 验证范围 |
 |---|---:|---:|---:|---|
 | macOS ARM64 | 992,800 | 2,569,341 | 702,577 | Apple、Chrome 完整回归，Edge 小样和预览热更新 |
-| Windows x64 | 969,216 | 2,545,757 | 685,792 | 交叉构建及打包，未上 Windows 验证 |
+| Windows x64 | 969,216 | 2,545,757 | 685,792 | 交叉构建及打包。Windows CI 另行源码构建并通过 Web 剪辑测试 |
 | Linux ARM64 | 1,072,016 | 2,648,557 | 769,236 | Linux 6.10.14 虚拟机内离线安装、编译、缺少浏览器、移除与预算边界，未导出 |
-| Linux x64 | 1,168,336 | 2,744,877 | 786,344 | 交叉构建及打包，未上 Linux x64 验证 |
+| Linux x64 | 1,168,336 | 2,744,877 | 786,344 | 交叉构建及打包。Ubuntu CI 另行源码构建并通过 Web 剪辑测试 |
 
 程序已含 403,741 字节的压缩包。安装再加 1,576,541 字节。计入两份数据后仍需严格小于 4,000,000 字节。系统组件、机器原有浏览器和字体、临时配置、预览缓存、成片及开发工具另计。未限制内存。Linux ARM64 用附有不同长度填充的两个临时程序副本测试了边界，3,999,999 字节成功，4,000,000 字节拒绝且没有留下扩展文件。
 
@@ -35,7 +35,7 @@ Web 扩展复用浏览器 [WebCodecs](https://developer.mozilla.org/en-US/docs/W
 
 ## 复现
 
-- `cargo build --release --locked` 后运行 `python3 tools/portable.py`。脚本使用独立扩展目录及自带的 1 秒蓝底音调小样，验证重复安装、拒绝未识别文件、缺少浏览器、局部与完整输出、Studio 自动刷新及移除。`--offline` 跳过浏览器。三个系统都配置了[自动化任务](../.github/workflows/portable.yml)，尚未获得远端运行结果。
+- `cargo build --release --locked` 后运行 `python3 tools/portable.py`。脚本使用独立扩展目录及自带的 1 秒蓝底音调小样，验证重复安装、拒绝未识别文件、缺少浏览器、局部与完整输出、Studio 自动刷新及移除。`--offline` 跳过浏览器。[首次远端测试](https://github.com/bobiscool/qut/actions/runs/49697401527) 在 Windows、Ubuntu 和 macOS 上均通过了源码构建和上述 Web 剪辑测试。CI 未直接执行本页所列的交叉构建 ZIP。
 - 交叉构建使用 `tools/cross-build.sh`。需要 Rust Linux musl 两种目标和 Windows MSVC x64 目标、rust-lld、lld-link 和已就绪的 xwin SDK。运行 `python3 tools/package.py` 检查预算和 ZIP 内文件。打包校验和随四份 ZIP 写入 dist/0.2。
 - Mac 安装 `qut add web` 后执行 `python3 tools/codec-matrix.py`。测试工具使用 FFmpeg 和 ffprobe 制作小样并独立解码验证，Qut 进程的 PATH 只含系统目录。
 - `python3 tools/verify.py` 运行合成素材回归。附加旧工程 samples 路径会增加两条 59.5 秒 1080p60 横竖屏样本。加 `QUT_BACKEND=web` 重跑浏览器后端。旧工程的素材和绝对路径不随仓库分发。
