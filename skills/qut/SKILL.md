@@ -21,3 +21,8 @@ description: 用 Qut CLI 实际剪辑本地视频或修改 Qut JSON 时间线，
 - `from` 和 `to` 为覆盖画布后的缩放与归一化焦点。横转竖时，即使缩放为 1，两侧也会被裁掉。检查人物、动作对象及字幕安全区，必要时切镜或移动焦点。
 - 字幕、贴图、画中画、声音分别用图层。用 `on` 绑定镜头 ID，`offset` 可为负。音效对齐动作发生帧，音乐与原声混合要留余量。视觉层的 `rect` 为归一化左边、上边、宽和高。
 
+## 预检和交付
+
+1. `qut compile EDIT.json` 检查结构和路径。用 `qut doctor project EDIT.json --codec h264` 校验素材范围并按实际画幅试导开头至多一秒。需要 H.265 时用 `hevc`。若返回 `data.render_env.QUT_BACKEND` 为 `web`，后续处理这个工程时设置该环境变量。
+2. 用 `qut plan EDIT.json` 的 `at` 核对切点和图层。对较晚的关键动作可用 `qut preview EDIT.json SHOT_ID NEW.mp4` 局部检查。需要交互审片时用 `qut studio EDIT.json --no-open`，保持进程并提供它打印的本地地址。
+3. 用 `qut render EDIT.json NEW.mp4 --codec h264` 导出，保持与试导一致的编码。对成片再次 `probe` 和 `sheet`，核对总时长、尺寸、轨道、字幕和关键动作。音轨存在只能说明有轨道。涉及声音同步时，实际听取或采样核验，明确仍未验证的部分。
