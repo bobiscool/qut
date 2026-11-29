@@ -86,3 +86,8 @@ detail 从第 12 帧开始，caption 从第 14 帧开始，工程总长 36 帧�
 
 执行 `qut patch edit.json change.json v2.json`，新工程应有 42 帧。补丁按 ID 合并字段，不能改 ID，输出和原工程放在同一目录。增删、重排和分割镜头时写新的工程 JSON，同时更新受影响的锚点。保留未变更的镜头与图层。不要用覆盖已有文件解决路径冲突。
 
+## 编译、诊断、审片和导出
+
+1. `qut compile EDIT.json` 只查结构、素材路径和时间线。核对 `data.plan.frames`、图层范围和实际起点。没有媒体后端时仍可完成此步，明确后续未验收。
+2. `qut doctor project EDIT.json --codec h264` 检查素材范围，按实际画幅、帧率和目标编码试导开头最多一秒。H.265 使用 `--codec hevc`。Mac 未指定后端时可能返回 `data.render_env.QUT_BACKEND=web`。把该值作为后续命令的进程环境变量。诊断返回建议不会自动改变下一次命令。
+3. 用选定后端执行 `qut plan EDIT.json`，检查 `data.clips` 和 `data.layers` 中的 `at`。逐项核对叠化、对白和动作音效。重要镜头用 `qut preview EDIT.json SHOT_ID NEW.mp4` 验证，带前后各约半秒上下文。开头试导没有覆盖后段的所有素材。
