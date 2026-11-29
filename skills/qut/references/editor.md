@@ -59,3 +59,22 @@
 
 所有视觉层都用归一化 `rect=[左, 上, 宽, 高]`，可加 `end_rect` 做位移和缩放。起止框都要在画布内，宽高各至少对应一像素。文字和图片位于视频上方。不同平台字体和色彩可能不同，以目标输出为准。
 
+### 可直接验证的最小时间线
+
+将下列工程保存为 `edit.json`。同目录的 `source.mp4` 需有至少一秒视频。使用 Qut 源码时可复制 `tools/fixtures/tone.mp4` 作为测试输入。实际任务应换成用户素材和要求。
+
+```json
+{
+  "width": 320, "height": 180, "fps": 30,
+  "clips": [
+    {"id": "wide", "src": "source.mp4", "start": 0, "frames": 15},
+    {"id": "detail", "src": "source.mp4", "start": 15, "take": 15,
+     "frames": 24, "dissolve": 3, "from": [1, 0.5, 0.5], "to": [1.3, 0.6, 0.5]}
+  ],
+  "layers": [
+    {"id": "caption", "on": "detail", "offset": 2, "frames": 18, "text": "细节",
+     "rect": [0.15, 0.68, 0.70, 0.22], "size": 18, "background": "141C2ACC", "fade": 2}
+  ]
+}
+```
+
