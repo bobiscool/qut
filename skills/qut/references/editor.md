@@ -10,3 +10,11 @@
 
 保留原始媒体和旧版本，使用可定位的新文件名。相对路径以工程文件所在目录为基准。尽量把输出工程、媒体或可重连的素材清单组织在一起。只用当前任务允许的素材和服务。交付本地文件不等于获准公开发布。
 
+## 环境和扩展
+
+1. 执行 `qut --version`、`qut doctor` 和 `qut help`。无参数 `qut` 会列出命令。若 PATH 缺少 qut，查找本机已经安装的程序或当前项目的 release 构建。没有可用引擎时说明缺项。不要声称已渲染。
+2. 一般命令成功返回 JSON 的 `ok=true` 和 `data`。同时核对退出码、结果和产物。失败读 `error`，定位具体镜头、素材和字段，保留最近一个可用版本。Studio 是持续运行的本地服务，首次输出 URL。
+3. macOS 默认使用 Apple 后端，Windows 和 Linux 默认使用 Web。按需查看 `data.web.installed`、`conflict`、`browser`、`with_web_bytes` 和 `data.limit_exclusive`。Web 未安装、没有冲突、安装后低于预算且用户允许使用本机扩展时，执行 `qut add web` 离线展开内置包。重复调用无需重复安装。遇到冲突保留原文件。仅在用户需要卸载时运行 `qut remove web`。
+4. `qut doctor web` 检查浏览器的试验配置。检查 `video_decoder` 和对应的 `avc` 或 `hevc`。找不到浏览器时可用 `QUT_BROWSER` 指向机器上已有 Chrome 或 Edge 的可执行文件。可用 `QUT_HOME` 隔离扩展目录。不要为了轻量剪辑静默下载完整浏览器或 FFmpeg。
+5. 当 Mac 默认后端读不了特定源片时，可以按上述流程尝试 Web。将 `QUT_BACKEND=web` 作为当前任务的进程环境变量，在 Windows PowerShell 中可用 `$env:QUT_BACKEND = "web"`。不要无意间把一次尝试设为所有未来任务的默认值。
+
