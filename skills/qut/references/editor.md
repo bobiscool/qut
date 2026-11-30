@@ -91,3 +91,7 @@ detail 从第 12 帧开始，caption 从第 14 帧开始，工程总长 36 帧�
 1. `qut compile EDIT.json` 只查结构、素材路径和时间线。核对 `data.plan.frames`、图层范围和实际起点。没有媒体后端时仍可完成此步，明确后续未验收。
 2. `qut doctor project EDIT.json --codec h264` 检查素材范围，按实际画幅、帧率和目标编码试导开头最多一秒。H.265 使用 `--codec hevc`。Mac 未指定后端时可能返回 `data.render_env.QUT_BACKEND=web`。把该值作为后续命令的进程环境变量。诊断返回建议不会自动改变下一次命令。
 3. 用选定后端执行 `qut plan EDIT.json`，检查 `data.clips` 和 `data.layers` 中的 `at`。逐项核对叠化、对白和动作音效。重要镜头用 `qut preview EDIT.json SHOT_ID NEW.mp4` 验证，带前后各约半秒上下文。开头试导没有覆盖后段的所有素材。
+4. 要实时预览时运行 `qut studio A.json B.json --no-open`，可传 1 至 8 个工程。需要自动打开浏览器时省略 `--no-open`。保留进程并给用户可访问的地址，确认最新版本已同步。编译错误时界面可能仍在展示上一版。预览通常限制在长边 1280 像素。需要离线比较则用 `qut review NEW_DIR A.json B.json`，交付完整目录。
+5. 用 `qut render EDIT.json FINAL.mp4 --codec h264` 或 `--codec hevc` 正式输出。命令使用新路径，扩展名为小写 .mp4。预览和审片版本使用 H.264，不能用预览文件冒充用户要求的 HEVC 正式成片。
+6. 对正式成片再次 `probe` 和 `sheet`。核对目标帧数与时长、分辨率、视频和音频编码、文字时窗、结尾、画面边界、同步与响度。按任务检查关键帧或完整解码。音轨存在不等于声音正确，听取或采样检查，人声、音乐和动作音效分别核对。
+
