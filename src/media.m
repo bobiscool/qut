@@ -225,6 +225,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
 #define T(x) CMTimeMake((x),fps)
 #define R(x,d) CMTimeRangeMake(T(x),T(d))
 static NSDictionary *work(NSDictionary *request){
+    if(request[@"power"])return activity(loadAsset(request[@"src"]),[request[@"power"] doubleValue]);
     if(request[@"sheet"])return sheet(loadAsset(request[@"src"]),request[@"sheet"]);
     if(request[@"src"])return metadata(loadAsset(request[@"src"]));
     NSDictionary *p=request[@"plan"];
