@@ -53,9 +53,7 @@ qut review review-folder edit.json
 
 先让当前终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 Codex 用户技能目录，默认位置为 `~/.codex/skills/qut`。如果设置了 `CODEX_HOME`，则放在它下面的 `skills/qut`。Skill 只包含剪辑指引和界面信息，复用本机的 Qut。
 
-在 Codex 中输入 `$qut`，给出素材和想要的效果。
-
-[《谁碰了我的杯子？》](demo/03-谁碰了我的杯子.json) 是一次独立试剪的结果，使用 8 个镜头、2 条字幕和 6 段声音。运行 `qut studio demo/03-谁碰了我的杯子.json` 可逐帧查看。Skill 不改变运行时依赖，示例素材的生成方式见下文。
+在 Codex 中输入 `$qut`，说明要使用的素材、目标时长、画幅和想要的效果。可从新素材开始、改已有工程、诊断编码问题或打开 Studio。保持 `references` 子目录与 `SKILL.md` 一起安装。
 
 ## 编码与导出
 
@@ -101,6 +99,8 @@ qut render edit.json final-hevc.mp4 --codec hevc
 demo/build-fixtures.sh
 qut studio demo/01-装睡.json demo/02-慢镜回放.json
 ```
+
+竖版示例[《谁碰了我的杯子？》](demo/03-谁碰了我的杯子.json) 可在 Studio 中逐帧查看。
 
 在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
 
