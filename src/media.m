@@ -236,6 +236,9 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
 
+    BOOL overlays=NO;
+    for(NSDictionary *layer in p[@"layers"])
+        if([layer[@"text"] isKindOfClass:NSString.class] || [layer[@"image"] isKindOfClass:NSString.class]) overlays=YES;
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
@@ -279,6 +282,13 @@ static NSDictionary *work(NSDictionary *request){
             if([d[@"mirror"] boolValue]){
                 CGAffineTransform mirror=CGAffineTransformMake(-1,0,0,1,canvas.width,0);
                 t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
+            }
+            // On macOS 27, identity transforms can bypass compositing and leave
+            // a white video layer under Core Animation. Force a compositing pass
+            // with a subpixel translation below the sampler's precision.
+            if(overlays && main){
+                if(CGAffineTransformIsIdentity(t0)) t0.tx=1./65536;
+                if(CGAffineTransformIsIdentity(t1)) t1.tx=1./65536;
             }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
             [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];
