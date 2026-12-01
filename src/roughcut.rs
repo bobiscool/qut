@@ -105,3 +105,14 @@ pub fn run(cwd: &Path, src: &str, args: &[String]) -> Res<Value> {
         fps,
         frames,
     )?;
+    let source = &doc["clips"][0]["src"];
+    let mut spans = Vec::new();
+    let mut clips = Vec::new();
+    let mut at = 0;
+    for (i, (start, end)) in ranges.into_iter().enumerate() {
+        let id = format!("cut{:03}", i + 1);
+        let n = end - start;
+        clips.push(json!({"id":id,"src":source,"start":start,"frames":n}));
+        spans.push(json!({"id":id,"start":start,"frames":n,"at":at}));
+        at += n;
+    }
