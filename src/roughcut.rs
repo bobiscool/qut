@@ -7,3 +7,28 @@ struct Settings {
     pad_ms: u32,
 }
 
+impl Settings {
+    fn parse(mut args: &[String]) -> Res<Self> {
+        let mut s = Self {
+            db: -38,
+            min_ms: 500,
+            pad_ms: 120,
+        };
+        while let [flag, value, rest @ ..] = args {
+            let err = || format!("invalid value for {flag}");
+            match flag.as_str() {
+                "--db" => s.db = value.parse().map_err(|_| err())?,
+                "--min-ms" => s.min_ms = value.parse().map_err(|_| err())?,
+                "--pad-ms" => s.pad_ms = value.parse().map_err(|_| err())?,
+                _ => return Err(format!("unknown roughcut option: {flag}")),
+            }
+            args = rest;
+        }
+        check(args.is_empty(), "expected roughcut options with values")?;
+        check(
+            (-96..=0).contains(&s.db) && (20..=60_000).contains(&s.min_ms) && s.pad_ms <= 30_000,
+            "expected --db -96..0, --min-ms 20..60000, --pad-ms 0..30000",
+        )?;
+        Ok(s)
+    }
+
