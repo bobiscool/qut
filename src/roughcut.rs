@@ -93,3 +93,15 @@ pub fn run(cwd: &Path, src: &str, args: &[String]) -> Res<Value> {
         }
         _ => (None, args),
     };
+    let settings = Settings::parse(opts)?;
+    let path = media(cwd, src)?;
+    let info = engine::call(json!({"src":path,"power":10f64.powf(settings.db as f64 / 10.)}))?;
+    let dir = out.as_deref().and_then(Path::parent).unwrap_or(cwd);
+    let mut doc = source_project(&info, &path, dir)?;
+    let frames = doc["clips"][0]["frames"].as_u64().unwrap() as u32;
+    let fps = doc["fps"].as_u64().unwrap() as u32;
+    let ranges = settings.ranges(
+        info["activity"].as_str().ok_or("missing activity data")?,
+        fps,
+        frames,
+    )?;
