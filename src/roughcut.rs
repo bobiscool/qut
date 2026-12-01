@@ -41,3 +41,31 @@ impl Settings {
             bits.contains('1'),
             "no audio above threshold, lower --db or use init",
         )?;
+        let mut start = 0;
+        let mut kept = Vec::new();
+        let mut pos = 0;
+        // Remove only entire frames inside a long quiet span. Round both cuts
+        // towards the silence so neither neighbouring sound loses a sample.
+        for quiet in bits.split('1') {
+            let end = pos + quiet.len() as u32 * 20;
+            let right = (end * fps).min(frames * 1000);
+            if right.saturating_sub(pos * fps) >= self.min_ms * fps {
+                let a = if pos == 0 {
+                    0
+                } else {
+                    ((pos + self.pad_ms) * fps).div_ceil(1000)
+                };
+                let b = if right == frames * 1000 {
+                    frames
+                } else {
+                    end.saturating_sub(self.pad_ms) * fps / 1000
+                };
+                if b > a {
+                    if a > start {
+                        kept.push((start, a));
+                    }
+                    start = b;
+                }
+            }
+            pos = end + 20;
+        }
