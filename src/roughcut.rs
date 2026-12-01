@@ -81,3 +81,15 @@ impl Settings {
     }
 }
 
+pub fn run(cwd: &Path, src: &str, args: &[String]) -> Res<Value> {
+    let (out, opts) = match args {
+        [file, rest @ ..] if !file.starts_with("--") => {
+            let out = cwd.join(file);
+            check(
+                file.ends_with(".json") && !out.exists(),
+                "expected a new .json path",
+            )?;
+            (Some(out), rest)
+        }
+        _ => (None, args),
+    };
