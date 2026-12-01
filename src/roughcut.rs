@@ -69,3 +69,15 @@ impl Settings {
             }
             pos = end + 20;
         }
+        if start < frames {
+            kept.push((start, frames));
+        }
+        check(!kept.is_empty(), "no active video frames, use init")?;
+        check(
+            kept.len() <= 200,
+            "roughcut exceeds 200 clips, raise --min-ms",
+        )?;
+        Ok(kept)
+    }
+}
+
