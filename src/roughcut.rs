@@ -154,3 +154,13 @@ mod tests {
         }
     }
 
+    #[test]
+    fn large_handles_do_not_create_overlaps() {
+        let mut s = defaults();
+        s.pad_ms = 500;
+        assert_eq!(
+            s.ranges(&format!("1{}1", "0".repeat(25)), 50, 27).unwrap(),
+            [(0, 27)]
+        );
+    }
+
