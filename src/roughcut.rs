@@ -144,3 +144,13 @@ mod tests {
         assert_eq!(defaults().ranges(&bits, 50, 76).unwrap(), [(19, 57)]);
     }
 
+    #[test]
+    fn rounds_into_silence_and_preserves_padding() {
+        let bits = format!("1{}1", "0".repeat(48));
+        for fps in [24, 25, 30, 50, 60] {
+            let s = defaults().ranges(&bits, fps, fps).unwrap();
+            let edge = (140 * fps).div_ceil(1000);
+            assert_eq!(s, [(0, edge), (fps - edge, fps)]);
+        }
+    }
+
