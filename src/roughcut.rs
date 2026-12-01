@@ -130,3 +130,17 @@ pub fn run(cwd: &Path, src: &str, args: &[String]) -> Res<Value> {
     )
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn defaults() -> Settings {
+        Settings::parse(&[]).unwrap()
+    }
+
+    #[test]
+    fn handles_head_tail_and_short_internal_pauses() {
+        let bits = format!("{}1{}1{}", "0".repeat(25), "0".repeat(24), "0".repeat(25));
+        assert_eq!(defaults().ranges(&bits, 50, 76).unwrap(), [(19, 57)]);
+    }
+
