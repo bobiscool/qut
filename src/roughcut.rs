@@ -32,3 +32,12 @@ impl Settings {
         Ok(s)
     }
 
+    fn ranges(&self, bits: &str, fps: u32, frames: u32) -> Res<Vec<(u32, u32)>> {
+        check(
+            bits.len() <= 60_000 && bits.bytes().all(|b| matches!(b, b'0' | b'1')),
+            "invalid activity data",
+        )?;
+        check(
+            bits.contains('1'),
+            "no audio above threshold, lower --db or use init",
+        )?;
