@@ -116,3 +116,17 @@ pub fn run(cwd: &Path, src: &str, args: &[String]) -> Res<Value> {
         spans.push(json!({"id":id,"start":start,"frames":n,"at":at}));
         at += n;
     }
+    if let Some(file) = &out {
+        doc["clips"] = Value::Array(clips);
+        plan(doc.clone(), dir)?;
+        create_file(
+            file,
+            &serde_json::to_vec_pretty(&doc).map_err(|e| e.to_string())?,
+        )?;
+    }
+    Ok(
+        json!({"project":out,"fps":fps,"source_frames":frames,"frames":at,"removed_frames":frames-at,
+        "clips":spans,"db":settings.db,"min_ms":settings.min_ms,"pad_ms":settings.pad_ms}),
+    )
+}
+
