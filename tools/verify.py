@@ -82,6 +82,38 @@ ff('-f','lavfi','-i','sine=f=550:r=48000:d=2','tone.wav')
 ff('-display_rotation','90','-i','双色 2.mp4','-c','copy','rot.mp4')
 Path('bad.mp4').write_bytes(b'broken')
 @case
+def roughcut():
+    # 3 seconds with hard audio edges and opposite-phase channels. Mixing down
+    # before measuring power would erase both tones.
+    signal='0.3*sin(2*PI*440*t)*(between(t,0.6,1.2)+between(t,1.8,2.4))'
+    ff('-i','motion.mp4','-f','lavfi','-i',f"aevalsrc='{signal}|-{signal}':s=48000:d=3",
+       '-t','3','-c:v','libx264','-c:a','aac','pauses.mp4')
+    src=Path('pauses.mp4')
+    digest=hashlib.sha256(src.read_bytes()).digest()
+    opts=['--min-ms','400','--pad-ms','100']
+    scan=q('roughcut',src,*opts)
+    info=q('roughcut',src,'tight.json',*opts)
+    expect('roughcut/scan',scan['project'] is None and scan['clips']==info['clips'])
+    expect('roughcut/ranges',[(x['start'],x['frames'],x['at']) for x in info['clips']]==[(15,24,0),(51,24,24)],info['clips'])
+    expect('roughcut/frames',info['frames']==48 and info['removed_frames']==42)
+    expect('roughcut/relative',json.loads(Path('tight.json').read_bytes())['clips'][0]['src']==src.name)
+    q('roughcut',src,'tight.json',ok=False)
+    q('roughcut','motion.mp4','no-track.json',ok=False)
+    q('roughcut',src,'silent.json','--db','0',ok=False)
+    expect('roughcut/no_output',not Path('no-track.json').exists() and not Path('silent.json').exists())
+    expect('roughcut/unchanged',hashlib.sha256(src.read_bytes()).digest()==digest)
+    q('render','tight.json','tight.mp4')
+    ref=raw(src)
+    actual=raw('tight.mp4')
+    expected=ref[15:39]+ref[51:75]
+    mae=[sum(abs(x-y) for x,y in zip(a,b))/len(a) for a,b in zip(expected,actual)]
+    expect('roughcut/video',len(actual)==48 and max(mae)<5,round(max(mae),3))
+    pcm=array.array('f')
+    pcm.frombytes(ff('-i','tight.mp4','-vn','-af','pan=mono|c0=c0','-ar','48000','-f','f32le','-'))
+    expect('roughcut/audio',len(pcm)>74000 and all(rms(pcm[i:i+1920])<.01 for i in [1000,37000,73500]) and
+           all(rms(pcm[i:i+1920])>.08 for i in [16000,56000]))
+
+@case
 def cuts():
     p=project(make(n=48),dict(id='B',src='blue.mp4',frames=45))
     f=render('cut',p); frames=raw(f)
