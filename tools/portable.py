@@ -40,6 +40,10 @@ with tempfile.TemporaryDirectory(prefix='qut-test-') as path:
     if '--offline' not in sys.argv:
         caps = run('doctor','web')
         assert caps['avc'] and caps['video_decoder'], caps
+        scan = run('roughcut','a b.mp4')
+        assert scan['project'] is None and scan['frames']==30 and scan['removed_frames']==0
+        assert run('roughcut','a b.mp4','rough.json')['clips']==scan['clips']
+        assert run('compile','rough.json')['plan']['clips'][0]['id']=='cut001'
         assert run('init','a b.mp4','init.json')['frames']==30
         assert json.loads((tmp/'init.json').read_bytes())['clips'][0]['src']=='a b.mp4'
         (tmp/'change.json').write_text('{"A":{"frames":21}}')
