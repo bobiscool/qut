@@ -1,4 +1,5 @@
 mod engine;
+mod roughcut;
 mod studio;
 mod web;
 // Qut • timing is always in project frames. Source files are never edited.
@@ -325,6 +326,32 @@ fn diagnose(file: &Path, codec: &str) -> Res<Value> {
         }
     }
     primary
+}
+fn source_project(info: &Value, path: &str, dir: &Path) -> Res<Value> {
+    let (w, h) = (
+        info["width"].as_u64().unwrap_or(0),
+        info["height"].as_u64().unwrap_or(0),
+    );
+    check(w >= 64 && h >= 64, "expected a video source")?;
+    let scale = (4096. / w.max(h) as f64).min(1.);
+    let size = |n: u64| ((n as f64 * scale / 2.).round() as u64) * 2;
+    let fps = info["source_fps"]
+        .as_f64()
+        .unwrap_or(30.)
+        .round()
+        .clamp(1., 60.) as u32;
+    let frames = (info["seconds"].as_f64().ok_or("unknown duration")? * fps as f64 + 0.000001)
+        .floor() as u64;
+
+    let rel = Path::new(path)
+        .strip_prefix(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()))
+        .unwrap_or(Path::new(path));
+    #[cfg(windows)]
+    let rel = rel.to_string_lossy().replace('\\', "/");
+    check(frames > 0, "source shorter than one frame")?;
+    Ok(
+        json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]}),
+    )
 }
 fn run(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
