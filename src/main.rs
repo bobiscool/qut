@@ -382,28 +382,10 @@ fn run(args: &[String]) -> Res<Value> {
             let out = at(o);
             let path = media(&cwd, s)?;
             let info = engine::call(json!({"src":path}))?;
-            let (w, h) = (
-                info["width"].as_u64().unwrap_or(0),
-                info["height"].as_u64().unwrap_or(0),
-            );
-            check(w >= 64 && h >= 64, "init requires a video source")?;
-            let scale = (4096. / w.max(h) as f64).min(1.);
-            let size = |n: u64| ((n as f64 * scale / 2.).round() as u64) * 2;
-            let fps = info["source_fps"]
-                .as_f64()
-                .unwrap_or(30.)
-                .round()
-                .clamp(1., 60.) as u32;
-            let frames = (info["seconds"].as_f64().ok_or("unknown duration")? * fps as f64
-                + 0.000001)
-                .floor() as u64;
             let dir = out.parent().ok_or("invalid project path")?;
-            let rel = Path::new(&path)
-                .strip_prefix(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()))
-                .unwrap_or(Path::new(&path));
-            #[cfg(windows)]
-            let rel = rel.to_string_lossy().replace('\\', "/");
-            let doc = json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]});
+            let doc = source_project(&info, &path, dir)?;
+            let frames = &doc["clips"][0]["frames"];
+            let fps = &doc["fps"];
             plan(doc.clone(), dir)?;
             create_file(
                 &out,
