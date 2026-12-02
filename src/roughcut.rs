@@ -164,3 +164,17 @@ mod tests {
         );
     }
 
+    #[test]
+    fn no_partial_or_empty_edits() {
+        let s = defaults();
+        assert!(s.ranges("000", 30, 1).is_err());
+        assert!(s.ranges("10x", 50, 3).is_err());
+        assert!(s
+            .ranges(&("1".to_owned() + &"0".repeat(25)).repeat(201), 50, 5226)
+            .is_err());
+        assert_eq!(
+            s.ranges(&"1".repeat(60000), 60, 72000).unwrap(),
+            [(0, 72000)]
+        );
+    }
+
