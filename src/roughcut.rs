@@ -178,3 +178,11 @@ mod tests {
         );
     }
 
+    #[test]
+    fn rejects_invalid_thresholds_and_incomplete_flags() {
+        for flag in ["--db", "--min-ms", "--pad-ms", "--unknown"] {
+            assert!(Settings::parse(&[flag.into(), "999999".into()]).is_err());
+            assert!(Settings::parse(&[flag.into()]).is_err());
+        }
+    }
+}
