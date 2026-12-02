@@ -151,6 +151,8 @@ def geometry():
 @case
 def layers():
     t=dict(id='title',text='试剪 QUT\n第二行',rect=[.1,.5,.8,.45],size=46,on='A',offset=10,frames=30)
+    solo=raw(render('solo_title',project(layers=[t])))
+    expect('text/base_video',all(red(pixel(pic,3,3)) for pic in solo))
     v=dict(id='inset',video='blue.mp4',rect=[.05,.05,.35,.35],end_rect=[.6,.05,.35,.35],on='A',offset=6,frames=40)
     img=dict(id='sticker',image='tile.png',rect=[.05,.05,.18,.16],end_rect=[.78,.05,.18,.16],on='A',offset=2,frames=44)
     p=project(layers=[t,v,img])
