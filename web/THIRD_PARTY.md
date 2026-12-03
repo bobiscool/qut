@@ -12,6 +12,7 @@
 ```sh
 npm ci --prefix web
 node web/build.mjs
+uv run web/compact.py  # 可选的发行版无损重压缩，验证展开内容不变
 git diff --stat -- web/render.deflate
 cargo build --release --locked
 ```
