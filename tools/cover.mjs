@@ -39,3 +39,24 @@ stats.forEach(([a,b,label],i)=>{
   path('M'+a+' 124H'+b+'l16 24 -16 24H'+a+(i?'l16 -24':'')+'Z',i===4?'#252e3c':colors[i]);
   text((a+b)/2+9,156,label,23,i===4?white:ink,700,'middle');
 });
+panel(42,216,576,280,'01 / ALIBI.JSON   ·   SHOT 02',cyan);
+const code=[
+  ['{',white],
+  ['"id": "reach",',green],
+  ['"src": "take.mp4",',white],
+  ['"start": 42, "take": 24,',white],
+  ['"frames": 36,',cyan],
+  ['"from": [1.34, 0.53, 0.5],',violet],
+  ['"to": [1.6, 0.62, 0.55]',violet],
+  ['}',white]
+];
+code.forEach(([line,c],i)=>{
+  text(66,253+30*i,'0'+(i+1),19,'#657382',400);
+  text(i===0||i===7?116:148,253+30*i,line,24,c);
+});
+panel(42,530,576,194,'02 / AGENT CLI',green);
+['qut compile alibi.json','qut preview alibi.json reach shot.mp4','qut render alibi.json film.mp4'].forEach((cmd,i)=>{
+  text(64,579+42*i,'$',21,green);
+  text(94,579+42*i,cmd,21,white,500);
+});
+text(64,701,'OK   1280 x 720   /   30 FPS   /   AAC',20,green);
