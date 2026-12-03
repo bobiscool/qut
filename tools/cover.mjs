@@ -8,3 +8,15 @@ const info=qut('doctor'), {plan}=qut('compile','demo/alibi.json');
 const movie='demo/alibi.mp4';
 const decode=(...args)=>execFileSync('ffmpeg',['-v','error','-i',movie,...args,'-']);
 const pcm=decode('-vn','-ac','1','-ar','12000','-f','s16le');
+const ink='#0a0e12', white='#f4f8f6', green='#94f5a8', cyan='#7bdeed', blue='#91adff', violet='#c4a5ff', orange='#ffbd8a', muted='#a4b2bf';
+const colors=[green,cyan,blue,violet,orange];
+let svg='<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1600" height="962">';
+svg+='<defs><pattern id="dots" width="28" height="28" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#21282e"/></pattern></defs>';
+const rect=(x,y,w,h,fill,r=0,stroke='none')=>svg+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+const path=(d,fill,stroke='none',width=1)=>svg+='<path d="'+d+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="'+width+'"/>';
+const text=(x,y,s,size=22,color=white,weight=700,anchor='start',font='Menlo')=>svg+='<text x="'+x+'" y="'+y+'" font-family="'+font+'" font-weight="'+weight+'" font-size="'+size+'" fill="'+color+'" text-anchor="'+anchor+'">'+s+'</text>';
+function panel(x,y,w,h,title,c){
+  rect(x,y,w,h,'#10161c',14,c);
+  rect(x+16,y-14,title.length*12.1+23,30,ink);
+  text(x+27,y+7,title,20,c);
+}
