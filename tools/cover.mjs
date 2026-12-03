@@ -72,3 +72,14 @@ text(1534,252,'THE ALIBI     /     00:07.00',19,muted,700,'end');
   rect(labelX,y+10,158,31,ink,5);
   text(labelX+10,y+32,String(f).padStart(3,'0')+' / '+plan.clips[i].id.toUpperCase(),18,colors[i]);
 });
+const left=106, width=1452, pos=f=>left+width*f/plan.frames;
+text(42,778,'04 / CUT LIST',20,green);
+text(1556,778,plan.clips.length+' SHOTS     /     '+plan.frames+' FRAMES     /     AUDIO MIX',19,muted,700,'end');
+text(42,837,'V1',21,muted);
+text(42,904,'MIX',21,muted);
+for(const [i,c] of plan.clips.entries()){
+  const x=pos(c.at), w=pos(c.frames)-left-4;
+  rect(x,803,w,50,colors[i],5);
+  text(x+15,836,c.id.toUpperCase(),22,ink);
+  text(x+w-15,836,c.frames+'f',20,ink,500,'end');
+}
