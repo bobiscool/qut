@@ -20,3 +20,11 @@ function panel(x,y,w,h,title,c){
   rect(x+16,y-14,title.length*12.1+23,30,ink);
   text(x+27,y+7,title,20,c);
 }
+rect(0,0,1600,962,ink);
+rect(0,0,1600,962,'url(#dots)');
+text(40,89,'QUT',80,white,900,'start','Helvetica Neue');
+rect(226,32,16,57,green,1);
+text(274,60,'HEADLESS VIDEO EDITING FOR AI AGENTS',30);
+text(275,90,'RUST CLI    /    JSON TIMELINES    /    LOCAL STUDIO',20,green);
+text(1554,58,'v'+info.version,25,white,700,'end');
+text(1554,89,'APPLE SILICON BUILD',18,muted,700,'end');
