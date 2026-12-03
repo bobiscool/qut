@@ -31,6 +31,29 @@ async function media(url){
   assets.set(url,item);
   return item;
 }
+// Match the native analyser: 20 ms RMS windows on the source presentation clock.
+// At 20 minutes the activity string still fits the local 64 KiB reply limit.
+async function activity(url,power){
+  const {video,audio,info}=await media(url);
+  if(!video||!audio)throw Error("roughcut requires video and audio");
+  if(!(info.seconds>0&&info.seconds<=1200))throw Error("roughcut needs a video of up to 20 minutes");
+  if(!await audio.canDecode())throw Error("cannot decode audio");
+  const n=Math.ceil(info.seconds*50),sum=new Float64Array(n),count=new Uint32Array(n);
+  for await(const {timestamp,buffer} of new AudioBufferSink(audio).buffers(0,info.seconds)){
+    for(let ch=0;ch<buffer.numberOfChannels;ch++){
+      const pcm=buffer.getChannelData(ch);
+      for(let i=0;i<pcm.length;i++){
+        const t=timestamp+i/buffer.sampleRate;
+        if(t<0||t>=info.seconds)continue;
+        const bin=Math.floor(t*50);
+        sum[bin]+=pcm[i]*pcm[i];
+        count[bin]++;
+      }
+    }
+  }
+  const activity=Array.from(sum,(x,i)=>count[i]&&x>=power*count[i]?'1':'0').join('');
+  return {...info,activity};
+}
 async function sheet(url){
   const {video,info}=await media(url);
   if(!video)throw Error("sheet requires a video");
@@ -164,6 +187,7 @@ async function capability(width,height,frameRate){
 }
 async function run(job){
   if(job.doctor)return capability(1280,720,30);
+  if(job.power)return activity(job.src,job.power);
   if(job.sheet)return sheet(job.src);
   if(job.src)return (await media(job.src)).info;
   const {plan:p,start:first,length}=job,last=first+length;

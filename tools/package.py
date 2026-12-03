@@ -2,7 +2,7 @@
 import hashlib, json, shutil, zipfile, zlib
 from pathlib import Path
 root = Path(__file__).resolve().parents[1]
-out = root / "dist/0.2"
+out = root / "dist/0.3"
 out.mkdir(parents=True, exist_ok=True)
 shutil.copy(root/'target/release/qut',out/'qut-macos-arm64')
 addon = len(zlib.decompress((root/'web/render.deflate').read_bytes(),-15))

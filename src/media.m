@@ -40,6 +40,63 @@ static NSDictionary *metadata(AVAsset *a){
     return @{@"seconds":@(CMTimeGetSeconds(a.duration)),@"width":@(b.size.width),@"height":@(b.size.height),
         @"video_codec":codecName(v),@"audio_codec":codecName(s),@"source_fps":@(v?v.nominalFrameRate:0),@"audio":(s?@YES:@NO),@"video":(v?@YES:@NO)};
 }
+// Read interleaved float PCM incrementally. Use presentation time, including any
+// initial track offset, and square before combining channels to avoid cancellation.
+static NSDictionary *activity(AVAsset *asset, double power) {
+    AVAssetTrack *v=[asset tracksWithMediaType:AVMediaTypeVideo].firstObject;
+    AVAssetTrack *a=[asset tracksWithMediaType:AVMediaTypeAudio].firstObject;
+    if(!v || !a) return fail(@"roughcut requires video and audio");
+    double seconds=CMTimeGetSeconds(CMTimeRangeGetEnd(v.timeRange));
+    if(!(seconds>0 && seconds<=1200)) return fail(@"roughcut needs a video of up to 20 minutes");
+    int n=(int)ceil(seconds*50);
+    typedef struct { double sum; NSUInteger count; } Bucket;
+    NSMutableData *storage=[NSMutableData dataWithLength:n*sizeof(Bucket)];
+    Bucket *bins=storage.mutableBytes;
+    NSError *error=nil;
+    AVAssetReader *reader=[[AVAssetReader alloc] initWithAsset:asset error:&error];
+    if(!reader) return fail(error.localizedDescription);
+    NSDictionary *settings=@{AVFormatIDKey:@(kAudioFormatLinearPCM),AVLinearPCMBitDepthKey:@32,
+        AVLinearPCMIsFloatKey:@YES,AVLinearPCMIsBigEndianKey:@NO,AVLinearPCMIsNonInterleaved:@NO};
+    AVAssetReaderTrackOutput *out=[AVAssetReaderTrackOutput assetReaderTrackOutputWithTrack:a outputSettings:settings];
+    if(![reader canAddOutput:out]) return fail(@"cannot decode audio");
+    [reader addOutput:out];
+    reader.timeRange=CMTimeRangeMake(kCMTimeZero,CMTimeRangeGetEnd(v.timeRange));
+    if(![reader startReading]) return fail(reader.error.localizedDescription);
+    CMSampleBufferRef sample;
+    while((sample=[out copyNextSampleBuffer])) {
+        const AudioStreamBasicDescription *fmt=CMAudioFormatDescriptionGetStreamBasicDescription(CMSampleBufferGetFormatDescription(sample));
+        CMBlockBufferRef data=CMSampleBufferGetDataBuffer(sample);
+        double t=CMTimeGetSeconds(CMSampleBufferGetPresentationTimeStamp(sample));
+        size_t frames=CMSampleBufferGetNumSamples(sample),length=0;
+        char *ptr=NULL;
+        if(!fmt || !isfinite(t) || !(fmt->mSampleRate>0) || !fmt->mChannelsPerFrame || !data ||
+           CMBlockBufferGetDataPointer(data,0,&length,NULL,&ptr)!=kCMBlockBufferNoErr ||
+           length<frames*fmt->mChannelsPerFrame*sizeof(float)) {
+            CFRelease(sample);
+            return fail(@"invalid audio buffer");
+        }
+        const float *pcm=(const float *)ptr;
+        for(size_t i=0;i<frames;i++) {
+            double time=t+i/fmt->mSampleRate;
+            if(time<0 || time>=seconds) continue;
+            Bucket *b=&bins[(int)floor(time*50)];
+            for(unsigned ch=0;ch<fmt->mChannelsPerFrame;ch++) {
+                double x=pcm[i*fmt->mChannelsPerFrame+ch];
+                b->sum+=x*x;
+                b->count++;
+            }
+        }
+        CFRelease(sample);
+    }
+    if(reader.status!=AVAssetReaderStatusCompleted) return fail(reader.error.localizedDescription);
+    NSMutableData *bits=[NSMutableData dataWithLength:n];
+    for(int i=0;i<n;i++)
+        ((char *)bits.mutableBytes)[i]=bins[i].count && bins[i].sum>=power*bins[i].count ? '1':'0';
+    NSMutableDictionary *result=[metadata(asset) mutableCopy];
+    result[@"seconds"]=@(seconds);
+    result[@"activity"]=[[NSString alloc] initWithData:bits encoding:NSASCIIStringEncoding];
+    return result;
+}
 static CGRect box(NSArray *r,CGSize canvas){
     return CGRectMake([r[0] doubleValue]*canvas.width,[r[1] doubleValue]*canvas.height,[r[2] doubleValue]*canvas.width,[r[3] doubleValue]*canvas.height);
 }
@@ -168,6 +225,7 @@ static CALayer *title(NSDictionary *d,CGSize canvas,int fps){
 #define T(x) CMTimeMake((x),fps)
 #define R(x,d) CMTimeRangeMake(T(x),T(d))
 static NSDictionary *work(NSDictionary *request){
+    if(request[@"power"])return activity(loadAsset(request[@"src"]),[request[@"power"] doubleValue]);
     if(request[@"sheet"])return sheet(loadAsset(request[@"src"]),request[@"sheet"]);
     if(request[@"src"])return metadata(loadAsset(request[@"src"]));
     NSDictionary *p=request[@"plan"];
@@ -178,6 +236,9 @@ static NSDictionary *work(NSDictionary *request){
     NSMutableSet *cuts=[NSMutableSet setWithObjects:@0,@(n),nil];
     NSMutableDictionary *pool=[NSMutableDictionary dictionary];
 
+    BOOL overlays=NO;
+    for(NSDictionary *layer in p[@"layers"])
+        if([layer[@"text"] isKindOfClass:NSString.class] || [layer[@"image"] isKindOfClass:NSString.class]) overlays=YES;
     NSArray *all=[p[@"clips"] arrayByAddingObjectsFromArray:p[@"layers"]];
     for(NSUInteger i=0;i<all.count;i++){
         NSDictionary *d=all[i];NSString *name=d[@"id"];
@@ -221,6 +282,13 @@ static NSDictionary *work(NSDictionary *request){
             if([d[@"mirror"] boolValue]){
                 CGAffineTransform mirror=CGAffineTransformMake(-1,0,0,1,canvas.width,0);
                 t0=CGAffineTransformConcat(t0,mirror);t1=CGAffineTransformConcat(t1,mirror);
+            }
+            // On macOS 27, identity transforms can bypass compositing and leave
+            // a white video layer under Core Animation. Force a compositing pass
+            // with a subpixel translation below the sampler's precision.
+            if(overlays && main){
+                if(CGAffineTransformIsIdentity(t0)) t0.tx=1./65536;
+                if(CGAffineTransformIsIdentity(t1)) t1.tx=1./65536;
             }
             AVMutableVideoCompositionLayerInstruction *li=[AVMutableVideoCompositionLayerInstruction videoCompositionLayerInstructionWithAssetTrack:vt];
             [li setTransformRampFromStartTransform:t0 toEndTransform:t1 timeRange:R(at,length)];

@@ -1,6 +1,7 @@
 [package]
 name = "qut"
-version = "0.2.0"
+version = "0.3.0"
+description = "A compact, headless video editing engine for AI agents. Compile JSON timelines, cut on silence, and render MP4 locally."
 edition = "2021"
 publish = false
 

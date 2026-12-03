@@ -1,4 +1,5 @@
 mod engine;
+mod roughcut;
 mod studio;
 mod web;
 // Qut • timing is always in project frames. Source files are never edited.
@@ -326,6 +327,32 @@ fn diagnose(file: &Path, codec: &str) -> Res<Value> {
     }
     primary
 }
+fn source_project(info: &Value, path: &str, dir: &Path) -> Res<Value> {
+    let (w, h) = (
+        info["width"].as_u64().unwrap_or(0),
+        info["height"].as_u64().unwrap_or(0),
+    );
+    check(w >= 64 && h >= 64, "expected a video source")?;
+    let scale = (4096. / w.max(h) as f64).min(1.);
+    let size = |n: u64| ((n as f64 * scale / 2.).round() as u64) * 2;
+    let fps = info["source_fps"]
+        .as_f64()
+        .unwrap_or(30.)
+        .round()
+        .clamp(1., 60.) as u32;
+    let frames = (info["seconds"].as_f64().ok_or("unknown duration")? * fps as f64 + 0.000001)
+        .floor() as u64;
+
+    let rel = Path::new(path)
+        .strip_prefix(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()))
+        .unwrap_or(Path::new(path));
+    #[cfg(windows)]
+    let rel = rel.to_string_lossy().replace('\\', "/");
+    check(frames > 0, "source shorter than one frame")?;
+    Ok(
+        json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]}),
+    )
+}
 fn run(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
     let at = |s: &String| cwd.join(s);
@@ -346,36 +373,19 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"validation":"structure_and_paths_only","plan":p}))
         }
         [] => Ok(
-            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a] if a == "--version" => Ok(json!({"version":env!("CARGO_PKG_VERSION")})),
+        [a, s, opts @ ..] if a == "roughcut" => roughcut::run(&cwd, s, opts),
         [a, s, o] if a == "init" => {
             let out = at(o);
             let path = media(&cwd, s)?;
             let info = engine::call(json!({"src":path}))?;
-            let (w, h) = (
-                info["width"].as_u64().unwrap_or(0),
-                info["height"].as_u64().unwrap_or(0),
-            );
-            check(w >= 64 && h >= 64, "init requires a video source")?;
-            let scale = (4096. / w.max(h) as f64).min(1.);
-            let size = |n: u64| ((n as f64 * scale / 2.).round() as u64) * 2;
-            let fps = info["source_fps"]
-                .as_f64()
-                .unwrap_or(30.)
-                .round()
-                .clamp(1., 60.) as u32;
-            let frames = (info["seconds"].as_f64().ok_or("unknown duration")? * fps as f64
-                + 0.000001)
-                .floor() as u64;
             let dir = out.parent().ok_or("invalid project path")?;
-            let rel = Path::new(&path)
-                .strip_prefix(dir.canonicalize().unwrap_or_else(|_| dir.to_path_buf()))
-                .unwrap_or(Path::new(&path));
-            #[cfg(windows)]
-            let rel = rel.to_string_lossy().replace('\\', "/");
-            let doc = json!({"width":size(w),"height":size(h),"fps":fps,"clips":[{"id":"main","src":rel,"frames":frames}],"layers":[]});
+            let doc = source_project(&info, &path, dir)?;
+            let frames = &doc["clips"][0]["frames"];
+            let fps = &doc["fps"];
             plan(doc.clone(), dir)?;
             create_file(
                 &out,
