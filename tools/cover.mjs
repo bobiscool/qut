@@ -28,3 +28,14 @@ text(274,60,'HEADLESS VIDEO EDITING FOR AI AGENTS',30);
 text(275,90,'RUST CLI    /    JSON TIMELINES    /    LOCAL STUDIO',20,green);
 text(1554,58,'v'+info.version,25,white,700,'end');
 text(1554,89,'APPLE SILICON BUILD',18,muted,700,'end');
+const stats=[
+  [40,290,Math.round(info.binary_bytes/1000)+' KB BINARY'],
+  [290,630,(info.web.with_web_bytes/1e6).toFixed(2)+' MB WITH WEB'],
+  [630,868,'4K EXPORT'],
+  [868,1152,'H.264 + HEVC'],
+  [1152,1540,'macOS / WINDOWS / LINUX']
+];
+stats.forEach(([a,b,label],i)=>{
+  path('M'+a+' 124H'+b+'l16 24 -16 24H'+a+(i?'l16 -24':'')+'Z',i===4?'#252e3c':colors[i]);
+  text((a+b)/2+9,156,label,23,i===4?white:ink,700,'middle');
+});
