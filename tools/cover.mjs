@@ -60,3 +60,15 @@ panel(42,530,576,194,'02 / AGENT CLI',green);
   text(94,579+42*i,cmd,21,white,500);
 });
 text(64,701,'OK   1280 x 720   /   30 FPS   /   AAC',20,green);
+panel(648,216,910,508,'03 / RENDERED FRAMES',blue);
+text(1534,252,'THE ALIBI     /     00:07.00',19,muted,700,'end');
+[19,65,94,125,178].forEach((f,i)=>{
+  if(i===3)return;
+  const x=669+(i%2 || i===4?441:0),y=i<2?269:493;
+  const frame=decode('-ss',String(f/plan.fps),'-frames:v','1','-vf','scale=840:-2','-f','image2pipe','-c:v','png');
+  svg+='<clipPath id="f'+f+'"><rect x="'+x+'" y="'+y+'" width="426" height="208" rx="8"/></clipPath>';
+  svg+='<image x="'+x+'" y="'+y+'" width="426" height="208" preserveAspectRatio="xMidYMid slice" clip-path="url(#f'+f+')" xlink:href="data:image/png;base64,'+frame.toString('base64')+'"/>';
+  const labelX = x + (i===1||i===2?258:10);
+  rect(labelX,y+10,158,31,ink,5);
+  text(labelX+10,y+32,String(f).padStart(3,'0')+' / '+plan.clips[i].id.toUpperCase(),18,colors[i]);
+});
