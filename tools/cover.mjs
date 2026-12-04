@@ -83,3 +83,17 @@ for(const [i,c] of plan.clips.entries()){
   text(x+15,836,c.id.toUpperCase(),22,ink);
   text(x+w-15,836,c.frames+'f',20,ink,500,'end');
 }
+rect(left,861,width-4,66,'#112924',6);
+let waveform='';
+for(let i=0;i<width-4;i+=4){
+  const index=x=>Math.floor(x/(width-4)*pcm.length/2);
+  let peak=0;
+  for(let k=index(i);k<index(i+4);k++)peak=Math.max(peak,Math.abs(pcm.readInt16LE(k*2)));
+  const h=1+Math.round(28*Math.sqrt(peak/32768));
+  waveform+='M'+(left+i+2)+' '+(894-h)+'v'+2*h;
+}
+path(waveform,'none',green,2.5);
+const head=pos(94);
+path('M'+head+' 798V936','none',white,3);
+path('M'+head+' 810l-11 -13v-10h22v10Z',white);
+execFileSync('rsvg-convert',['-o','docs/qut.png'],{input:svg+'</svg>'});
