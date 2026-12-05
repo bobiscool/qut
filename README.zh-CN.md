@@ -32,3 +32,10 @@ qut doctor web
 
 `doctor web` 的 `avc` 和 `video_decoder` 应均为 true。浏览器可执行文件找不到时，将 `QUT_BROWSER` 设置为绝对路径。实际源片能否解码还需执行 `plan`。用 `qut remove web` 卸载。默认安装到 `~/.qut/addons/web.js`，Windows 使用 `%LOCALAPPDATA%\.qut\addons\web.js`。可指定 `QUT_HOME`。文件冲突时不覆盖，跨版本更新可先用旧程序卸载再安装。
 
+```sh
+qut init source.mp4 edit.json
+qut studio edit.json
+```
+
+Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可以只打印地址。AI 修改工程或已引用素材后，预览自动更新。编译失败会保留上一次成功画面并显示错误。空格播放暂停，左右逐帧，上下跳至相邻镜头。按 Ctrl-C 退出服务。预览缓存位于系统临时目录，新版替换旧版，退出时最后一版可能保留到系统清理。
+
