@@ -8,13 +8,9 @@ Qut gives an agent a way to edit video with a few lines of JSON. A shot has a na
 
 [Quick start](#quick-start) · [Rough cuts](#cut-long-pauses) · [Timeline format](#edit-by-shot) · [Benchmarks](docs/0.3.md) · [中文指南](README.zh-CN.md)
 
-- **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
-- **Windows x64、Linux x64 / ARM64** 使用同一套 Rust 工程命令。编译工程可独立运行，剪辑预览和导出需 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 也可通过 `QUT_BACKEND=web` 切换。各平台实测范围见[验收记录](docs/portable.md)。
-- **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
+## Quick start
 
-## 快速开始
-
-解压对应平台的程序，放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
+Build with stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
 
 ```sh
 cargo build --release --locked
@@ -22,19 +18,14 @@ export PATH="$PWD/target/release:$PATH"
 qut doctor
 ```
 
-如果 `data.backend` 为 `web`，AI 可读取 `data.web.installed` 和 `data.web.with_web_bytes` 决定是否安装。缺少扩展时执行第一行，再执行第二行确认浏览器能编码 H.264。仅支持随程序内置的扩展名，重复安装只保留一份。
+| Platform | Media engine | Setup |
+| --- | --- | --- |
+| macOS on Apple Silicon | AVFoundation, Core Graphics, Core Text, Core Animation | Ready after the build |
+| Windows x64, Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
 
-```sh
-qut add web
-qut doctor web
-```
+On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac, set `QUT_BACKEND=web` to try the browser engine. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
 
-`doctor web` 的 `avc` 和 `video_decoder` 应均为 true。浏览器可执行文件找不到时，将 `QUT_BROWSER` 设置为绝对路径。实际源片能否解码还需执行 `plan`。用 `qut remove web` 卸载。默认安装到 `~/.qut/addons/web.js`，Windows 使用 `%LOCALAPPDATA%\.qut\addons\web.js`。可指定 `QUT_HOME`。文件冲突时不覆盖，跨版本更新可先用旧程序卸载再安装。
-
-```sh
-qut init source.mp4 edit.json
-qut studio edit.json
-```
+The Mac build measures **977,552 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,821 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
 
 Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可以只打印地址。AI 修改工程或已引用素材后，预览自动更新。编译失败会保留上一次成功画面并显示错误。空格播放暂停，左右逐帧，上下跳至相邻镜头。按 Ctrl-C 退出服务。预览缓存位于系统临时目录，新版替换旧版，退出时最后一版可能保留到系统清理。
 
