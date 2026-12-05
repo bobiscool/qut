@@ -9,3 +9,7 @@ Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转�
 对口播或访谈素材，先用 `qut roughcut input.mp4` 只读分析，再用 `qut roughcut input.mp4 edit.json` 写新工程。默认每 20 毫秒测一次音频均方根电平，收紧低于 −38 dBFS 且至少持续 500 毫秒的停顿，声音两端各留 120 毫秒。用 `--db -38 --min-ms 500 --pad-ms 120` 调整。适用于带音轨、时长不超过 20 分钟的视频，最多 200 段。它只按音量判断，音乐和底噪也会影响结果。检查 `clips` 里的源起点 `start`、剪辑后起点 `at` 和长度 `frames`，再审听切点。
 
 
+- **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
+- **Windows x64、Linux x64 / ARM64** 使用同一套 Rust 工程命令。编译工程可独立运行，剪辑预览和导出需 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 也可通过 `QUT_BACKEND=web` 切换。各平台实测范围见[验收记录](docs/portable.md)。
+- **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
+
