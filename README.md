@@ -76,13 +76,19 @@ All times use integer project frames, including source ranges. Media paths resol
 
 Each layer anchors to a shot ID via `on` and a signed `offset`. Use `audio` for a separate sound, `video` for a silent inset, `image` for artwork, or `text` for captions. Visual layers use a normalized `rect` and can animate to `end_rect`. See [the CLI contract](src/contract.txt) for more fields.
 
-## 样片和验证
+### Reproduce the cover
 
-[三版猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
+The fixture generator needs Cairo, pkg-config, a C compiler, Python 3, and FFmpeg. Qut itself uses the platform media engine for editing and export.
 
 ```sh
-demo/build-fixtures.sh
-qut studio demo/01-装睡.json demo/02-慢镜回放.json
+bash demo/build-fixtures.sh
+cd demo
+qut compile alibi.json
+qut preview alibi.json reach shot.mp4
+qut render alibi.json film.mp4
+echo '{"reach":{"frames":48}}' > slower.json
+qut patch alibi.json slower.json v2.json
+qut review review-alibi alibi.json v2.json
 ```
 
 竖版示例[《谁碰了我的杯子？》](demo/03-谁碰了我的杯子.json) 可在 Studio 中逐帧查看。
