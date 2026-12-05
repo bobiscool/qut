@@ -91,8 +91,30 @@ qut patch alibi.json slower.json v2.json
 qut review review-alibi alibi.json v2.json
 ```
 
-竖版示例[《谁碰了我的杯子？》](demo/03-谁碰了我的杯子.json) 可在 Studio 中逐帧查看。
+Open `review-alibi/index.html` to compare both full-resolution exports offline. The patch adds 12 frames to the reach. The crash and the final caption follow their shots automatically. The source and the original timeline stay intact.
 
-在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
+## Agent interface
 
-[0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。发行件还未签发 Developer ID 公证或 Windows 发行签名。公开分发前还要核对[第三方组件](web/THIRD_PARTY.md)。
+Run `qut` for the command list and `qut help` for the schema. Commands write JSON to stdout. A failed command returns `{"ok":false,"error":"…"}` and exits nonzero.
+
+| Task | Command |
+| --- | --- |
+| Inspect tracks and a nine-frame contact sheet | `qut probe FILE` · `qut sheet FILE contact.jpg` |
+| Check structure and paths without a renderer | `qut compile EDIT.json` |
+| Check media tracks and source ranges | `qut plan EDIT.json` |
+| Test the first second at output resolution | `qut doctor project EDIT.json --codec hevc` |
+| Review a shot with half a second of context on each side | `qut preview EDIT.json SHOT_ID shot.mp4` |
+| Watch multiple drafts update in place | `qut studio A.json B.json --no-open` |
+| Export H.264 or HEVC with AAC when audio is present | `qut render EDIT.json final.mp4 --codec h264` |
+
+Codec availability depends on the machine and the source. Apply the `render_env` returned by the project check to subsequent commands. Studio previews cap the long edge at 1280 pixels. Use `render` or `review` for full resolution.
+
+To use Qut from Codex, put the binary on `PATH` and copy [skills/qut](skills/qut/) into `~/.codex/skills/`. Keep its references directory alongside `SKILL.md`. Then try this prompt.
+
+> $qut Tighten long pauses in interview.mp4. Leave a little air around each sentence. Open both versions in Studio so I can compare them.
+
+## Development
+
+[0.3 measurements and reproduction steps](docs/0.3.md) · [Earlier platform tests](docs/portable.md) · [Editing guide](skills/qut/references/editor.md) · [Third-party notices](web/THIRD_PARTY.md)
+
+This is a development build. The Web extension includes a WebAssembly AAC encoder. Public distribution still needs a licensing review and platform signing.
