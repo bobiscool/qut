@@ -41,15 +41,18 @@ qut studio cut.json
 
 Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a read-only server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
 
-## 用 Codex Skill 剪一条短片
+## Cut long pauses
 
-先让当前终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 Codex 用户技能目录，默认位置为 `~/.codex/skills/qut`。如果设置了 `CODEX_HOME`，则放在它下面的 `skills/qut`。Skill 只包含剪辑指引和界面信息，复用本机的 Qut。
+```sh
+qut roughcut interview.mp4
+qut roughcut interview.mp4 tight.json --db -38 --min-ms 500 --pad-ms 120
+```
 
-在 Codex 中输入 `$qut`，说明要使用的素材、目标时长、画幅和想要的效果。可从新素材开始、改已有工程、诊断编码问题或打开 Studio。保持 `references` 子目录与 `SKILL.md` 一起安装。
+The first call only reports the proposed edit. The second writes a standard Qut project. Both return the original and edited frame counts, the number removed, and a list of kept ranges. Each range maps `start` in the source to `at` in the cut for `frames` frames.
 
-## 编码与导出
+Qut measures RMS level in 20 ms windows. With the defaults above, pauses below −38 dBFS lasting at least half a second qualify for trimming. Qut leaves 120 ms beside each sound and rounds inward into the quiet section. Short pauses stay intact. Listen around the cuts before delivery. Music and background noise can mask pauses, and quiet speech can fall below the threshold.
 
-`qut probe source.mp4` 返回源片的 `video_codec` 和 `audio_codec`。工程时间线可以保持不变，默认导出 H.264，指定 `--codec hevc` 可导出 H.265。有音轨时输出 AAC。建议 AI 先按目标编码试导出。
+The source must have video and audio and run at most 20 minutes. An all-quiet source or a result over 200 shots fails without writing a project. Lower the threshold to protect soft speech or raise `--min-ms` to keep longer pauses.
 
 ```sh
 qut doctor project edit.json --codec hevc
