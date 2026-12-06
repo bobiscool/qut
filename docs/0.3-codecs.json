@@ -1,0 +1,238 @@
+{
+  "apple/h264.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/hevc.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "hevc",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/hevc10.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "hevc",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/prores.mov": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "prores",
+    "audio_codec": "pcm",
+    "output": "h264+aac"
+  },
+  "apple/vp9.webm": {
+    "metadata": false,
+    "plan": false,
+    "render": false,
+    "error": "unreadable or unsupported media"
+  },
+  "apple/av1.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "av1",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/mkv.mkv": {
+    "metadata": false,
+    "plan": false,
+    "render": false,
+    "error": "unreadable or unsupported media"
+  },
+  "apple/4k.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/wav.wav": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "pcm",
+    "output": "h264+aac"
+  },
+  "apple/aac.m4a": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "apple/mp3.mp3": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "mp3",
+    "output": "h264+aac"
+  },
+  "apple/flac.flac": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "flac",
+    "output": "h264+aac"
+  },
+  "apple/opus.ogg": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "opus",
+    "output": "h264+aac"
+  },
+  "apple/hevc-out": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "hevc+aac"
+  },
+  "apple/4k-hevc-out": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "hevc+aac"
+  },
+  "web/h264.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/hevc.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "hevc",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/hevc10.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "hevc",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/prores.mov": {
+    "metadata": true,
+    "plan": false,
+    "render": false,
+    "video_codec": "prores",
+    "audio_codec": "pcm-s16",
+    "error": "a \u00b7 cannot decode prores"
+  },
+  "web/vp9.webm": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "vp9",
+    "audio_codec": "opus",
+    "output": "h264+aac"
+  },
+  "web/av1.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "av1",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/mkv.mkv": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/4k.mp4": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/wav.wav": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "pcm-s16",
+    "output": "h264+aac"
+  },
+  "web/aac.m4a": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "aac",
+    "output": "h264+aac"
+  },
+  "web/mp3.mp3": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "mp3",
+    "output": "h264+aac"
+  },
+  "web/flac.flac": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "flac",
+    "output": "h264+aac"
+  },
+  "web/opus.ogg": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": null,
+    "audio_codec": "opus",
+    "output": "h264+aac"
+  },
+  "web/hevc-out": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "hevc+aac"
+  },
+  "web/4k-hevc-out": {
+    "metadata": true,
+    "plan": true,
+    "render": true,
+    "video_codec": "h264",
+    "audio_codec": "aac",
+    "output": "hevc+aac"
+  }
+}

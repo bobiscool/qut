@@ -1,0 +1,18 @@
+{
+  "width": 1280, "height": 720, "fps": 30,
+  "clips": [
+    {"id":"glance", "src":"take.mp4", "start":0, "frames":42, "to":[1.1,0.48,0.5]},
+    {"id":"reach", "src":"take.mp4", "start":42, "take":24, "frames":36, "from":[1.34,0.53,0.5], "to":[1.6,0.62,0.55]},
+    {"id":"drop", "src":"take.mp4", "start":66, "take":23, "frames":30, "from":[1.52,0.68,0.58], "to":[1.8,0.8,0.69]},
+    {"id":"stare", "src":"take.mp4", "start":89, "frames":36, "from":[1.75,0.38,0.42], "to":[1.98,0.38,0.41]},
+    {"id":"alibi", "src":"take.mp4", "start":125, "frames":66, "from":[1.12,0.42,0.5], "to":[1,0.5,0.5]}
+  ],
+  "layers": [
+    {"id":"piano", "audio":"score.wav", "on":"glance", "frames":100, "gain":0.54, "fade":5},
+    {"id":"tap", "audio":"plop.wav", "on":"reach", "offset":25, "frames":20, "gain":0.7},
+    {"id":"crash", "audio":"crash.wav", "on":"stare", "offset":-2, "frames":44, "gain":0.72},
+    {"id":"snore", "audio":"sleep.wav", "on":"alibi", "offset":12, "frames":54, "gain":0.85},
+    {"id":"line", "text":"I was asleep the whole time.", "on":"alibi", "offset":12, "frames":51,
+     "rect":[0.22,0.81,0.56,0.12], "size":42, "fade":4, "color":"FFF6DC", "background":"15192AE6"}
+  ]
+}
