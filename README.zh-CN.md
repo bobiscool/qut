@@ -71,3 +71,20 @@ qut render edit.json final-hevc.mp4 --codec hevc
 
 `doctor project` 会检查全工程素材范围，再按原尺寸试导出开头最多一秒，随后删除临时成片。只有这个片段通过实际编码检查。Mac 在没有指定后端时会先试 Apple，若失败再尝试本机已启用的 Web 扩展。结果包含 `render_env` 时，AI 应把里面的环境变量应用到后续 `render`、`preview` 和 `studio`。例如 `QUT_BACKEND=web qut render edit.json final-hevc.mp4 --codec hevc`。指定后端的任务不会自动改用另一种编码。字幕、画面颜色和变速音频在两个后端间可能有差异。
 
+## 给 AI 的工程格式
+
+```json
+{
+  "width": 1280, "height": 720, "fps": 30,
+  "clips": [
+    {"id":"wide", "src":"source.mp4", "start":0, "frames":90},
+    {"id":"look", "src":"source.mp4", "start":110, "take":30, "frames":45,
+     "dissolve":6, "from":[1,0.5,0.5], "to":[1.5,0.45,0.35]}
+  ],
+  "layers": [
+    {"id":"line", "on":"look", "offset":5, "text":"在这里等一下", "frames":30,
+     "rect":[0.1,0.72,0.8,0.16], "size":42, "fade":4, "background":"171920B0"}
+  ]
+}
+```
+
