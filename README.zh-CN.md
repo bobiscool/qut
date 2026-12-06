@@ -54,3 +54,9 @@ qut review review-folder edit.json
 
 `compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
+## 用 Codex Skill 剪一条短片
+
+先让当前终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 Codex 用户技能目录，默认位置为 `~/.codex/skills/qut`。如果设置了 `CODEX_HOME`，则放在它下面的 `skills/qut`。Skill 只包含剪辑指引和界面信息，复用本机的 Qut。
+
+在 Codex 中输入 `$qut`，说明要使用的素材、目标时长、画幅和想要的效果。可从新素材开始、改已有工程、诊断编码问题或打开 Studio。保持 `references` 子目录与 `SKILL.md` 一起安装。
+
