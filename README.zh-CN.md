@@ -60,3 +60,14 @@ qut review review-folder edit.json
 
 在 Codex 中输入 `$qut`，说明要使用的素材、目标时长、画幅和想要的效果。可从新素材开始、改已有工程、诊断编码问题或打开 Studio。保持 `references` 子目录与 `SKILL.md` 一起安装。
 
+## 编码与导出
+
+`qut probe source.mp4` 返回源片的 `video_codec` 和 `audio_codec`。工程时间线可以保持不变，默认导出 H.264，指定 `--codec hevc` 可导出 H.265。有音轨时输出 AAC。建议 AI 先按目标编码试导出。
+
+```sh
+qut doctor project edit.json --codec hevc
+qut render edit.json final-hevc.mp4 --codec hevc
+```
+
+`doctor project` 会检查全工程素材范围，再按原尺寸试导出开头最多一秒，随后删除临时成片。只有这个片段通过实际编码检查。Mac 在没有指定后端时会先试 Apple，若失败再尝试本机已启用的 Web 扩展。结果包含 `render_env` 时，AI 应把里面的环境变量应用到后续 `render`、`preview` 和 `studio`。例如 `QUT_BACKEND=web qut render edit.json final-hevc.mp4 --codec hevc`。指定后端的任务不会自动改用另一种编码。字幕、画面颜色和变速音频在两个后端间可能有差异。
+
