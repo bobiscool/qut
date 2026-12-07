@@ -1,0 +1,29 @@
+{
+  "en": {
+    "name": "English",
+    "language": "Language",
+    "local": "Local",
+    "live": "Live",
+    "offline": "Offline",
+    "play": "Play",
+    "pause": "Pause",
+    "mute": "Mute",
+    "unmute": "Unmute",
+    "prev": "Previous frame",
+    "next": "Next frame",
+    "preview": "Video preview",
+    "save": "Save MP4",
+    "draft": "Save preview",
+    "time": "Time",
+    "freeze": "Freeze",
+    "frames": "frames",
+    "dissolve": "Dissolve",
+    "keys": "Space · Play or pause    ← → Frame    ↑ ↓ Shot",
+    "final": "Final render",
+    "preparing": "Preparing preview",
+    "rendering": "Rendering",
+    "synced": "Synced",
+    "disconnected": "Disconnected",
+    "changed": "Media changed, rendering again"
+  }
+}
