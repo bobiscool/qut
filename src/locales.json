@@ -187,5 +187,32 @@
     "synced": "Synchronisé",
     "disconnected": "Déconnexion",
     "changed": "Média modifié, nouveau rendu en cours"
+  },
+  "de": {
+    "name": "Deutsch",
+    "language": "Sprache",
+    "local": "Lokal",
+    "live": "Live",
+    "offline": "Offline",
+    "play": "Abspielen",
+    "pause": "Pause",
+    "mute": "Stumm",
+    "unmute": "Ton an",
+    "prev": "Vorheriges Bild",
+    "next": "Nächstes Bild",
+    "preview": "Videovorschau",
+    "save": "MP4 speichern",
+    "draft": "Vorschau speichern",
+    "time": "Zeit",
+    "freeze": "Standbild",
+    "frames": "Bilder",
+    "dissolve": "Überblendung",
+    "keys": "Leertaste · Start oder Pause    ← → Bild    ↑ ↓ Einstellung",
+    "final": "Finales Video",
+    "preparing": "Vorschau wird vorbereitet",
+    "rendering": "Wird gerendert",
+    "synced": "Synchronisiert",
+    "disconnected": "Verbindung getrennt",
+    "changed": "Medien geändert, erneutes Rendern"
   }
 }
