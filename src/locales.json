@@ -214,5 +214,32 @@
     "synced": "Synchronisiert",
     "disconnected": "Verbindung getrennt",
     "changed": "Medien geändert, erneutes Rendern"
+  },
+  "pt": {
+    "name": "Português",
+    "language": "Idioma",
+    "local": "Local",
+    "live": "Ao vivo",
+    "offline": "Offline",
+    "play": "Reproduzir",
+    "pause": "Pausar",
+    "mute": "Silenciar",
+    "unmute": "Ativar som",
+    "prev": "Quadro anterior",
+    "next": "Próximo quadro",
+    "preview": "Prévia do vídeo",
+    "save": "Salvar MP4",
+    "draft": "Salvar prévia",
+    "time": "Tempo",
+    "freeze": "Congelado",
+    "frames": "quadros",
+    "dissolve": "Dissolução",
+    "keys": "Espaço · Reproduzir ou pausar    ← → Quadro    ↑ ↓ Cena",
+    "final": "Vídeo final",
+    "preparing": "Preparando prévia",
+    "rendering": "Renderizando",
+    "synced": "Sincronizado",
+    "disconnected": "Conexão perdida",
+    "changed": "Mídia alterada, renderizando novamente"
   }
 }
