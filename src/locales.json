@@ -79,5 +79,32 @@
     "synced": "已同步",
     "disconnected": "已中斷連線",
     "changed": "素材已更新，正在重新算圖"
+  },
+  "ja": {
+    "name": "日本語",
+    "language": "言語",
+    "local": "ローカル",
+    "live": "ライブ",
+    "offline": "オフライン",
+    "play": "再生",
+    "pause": "一時停止",
+    "mute": "ミュート",
+    "unmute": "ミュート解除",
+    "prev": "前のフレーム",
+    "next": "次のフレーム",
+    "preview": "動画プレビュー",
+    "save": "MP4 を保存",
+    "draft": "プレビューを保存",
+    "time": "時間",
+    "freeze": "静止",
+    "frames": "フレーム",
+    "dissolve": "ディゾルブ",
+    "keys": "スペース · 再生と停止    ← → コマ送り    ↑ ↓ ショット",
+    "final": "書き出し済み",
+    "preparing": "プレビューを準備中",
+    "rendering": "レンダリング中",
+    "synced": "同期済み",
+    "disconnected": "接続が切れました",
+    "changed": "素材が変更されたため再レンダリング中"
   }
 }
