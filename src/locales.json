@@ -160,5 +160,32 @@
     "synced": "Sincronizado",
     "disconnected": "Conexión perdida",
     "changed": "El archivo cambió, renderizando de nuevo"
+  },
+  "fr": {
+    "name": "Français",
+    "language": "Langue",
+    "local": "Local",
+    "live": "En direct",
+    "offline": "Hors ligne",
+    "play": "Lecture",
+    "pause": "Pause",
+    "mute": "Couper le son",
+    "unmute": "Activer le son",
+    "prev": "Image précédente",
+    "next": "Image suivante",
+    "preview": "Aperçu vidéo",
+    "save": "Enregistrer le MP4",
+    "draft": "Enregistrer l’aperçu",
+    "time": "Temps",
+    "freeze": "Arrêt sur image",
+    "frames": "images",
+    "dissolve": "Fondu",
+    "keys": "Espace · Lecture ou pause    ← → Image    ↑ ↓ Plan",
+    "final": "Rendu final",
+    "preparing": "Préparation de l’aperçu",
+    "rendering": "Rendu en cours",
+    "synced": "Synchronisé",
+    "disconnected": "Déconnexion",
+    "changed": "Média modifié, nouveau rendu en cours"
   }
 }
