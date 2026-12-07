@@ -133,5 +133,32 @@
     "synced": "동기화됨",
     "disconnected": "연결 끊김",
     "changed": "소스 변경으로 다시 렌더링 중"
+  },
+  "es": {
+    "name": "Español",
+    "language": "Idioma",
+    "local": "Local",
+    "live": "En vivo",
+    "offline": "Sin conexión",
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "mute": "Silenciar",
+    "unmute": "Activar sonido",
+    "prev": "Fotograma anterior",
+    "next": "Fotograma siguiente",
+    "preview": "Vista previa",
+    "save": "Guardar MP4",
+    "draft": "Guardar vista previa",
+    "time": "Tiempo",
+    "freeze": "Congelado",
+    "frames": "fotogramas",
+    "dissolve": "Fundido",
+    "keys": "Espacio · Reproducir o pausar    ← → Fotograma    ↑ ↓ Plano",
+    "final": "Vídeo final",
+    "preparing": "Preparando vista previa",
+    "rendering": "Renderizando",
+    "synced": "Sincronizado",
+    "disconnected": "Conexión perdida",
+    "changed": "El archivo cambió, renderizando de nuevo"
   }
 }
