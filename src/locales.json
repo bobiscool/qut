@@ -52,5 +52,32 @@
     "synced": "已同步",
     "disconnected": "服务已断开",
     "changed": "素材已变更，正在重新渲染"
+  },
+  "zh-Hant": {
+    "name": "繁體中文",
+    "language": "語言",
+    "local": "本機",
+    "live": "即時",
+    "offline": "離線",
+    "play": "播放",
+    "pause": "暫停",
+    "mute": "靜音",
+    "unmute": "取消靜音",
+    "prev": "上一幀",
+    "next": "下一幀",
+    "preview": "影片預覽",
+    "save": "儲存 MP4",
+    "draft": "儲存預覽",
+    "time": "時間",
+    "freeze": "定格",
+    "frames": "幀",
+    "dissolve": "疊化",
+    "keys": "空白鍵 · 播放或暫停    ← → 逐幀    ↑ ↓ 切換鏡頭",
+    "final": "本機成片",
+    "preparing": "準備預覽",
+    "rendering": "正在算圖",
+    "synced": "已同步",
+    "disconnected": "已中斷連線",
+    "changed": "素材已更新，正在重新算圖"
   }
 }
