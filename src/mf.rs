@@ -33,3 +33,19 @@ fn path(s: &str) -> HSTRING {
     }
     HSTRING::from(s.strip_prefix(r"\\?\").unwrap_or(s))
 }
+pub fn call(request: Value) -> Res<Value> {
+    unsafe { run_job(&request) }.map_err(|e| {
+        format!("Media Foundation: {e}. Check Windows media components or try QUT_BACKEND=web.")
+    })
+}
+unsafe fn run_job(job: &Value) -> Result<Value> {
+    CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
+    let result = (|| {
+        MFStartup(MF_VERSION, MFSTARTUP_FULL)?;
+        let result = dispatch(job);
+        let _ = MFShutdown();
+        result
+    })();
+    CoUninitialize();
+    result
+}
