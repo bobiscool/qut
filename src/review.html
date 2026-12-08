@@ -83,12 +83,12 @@ function tick(){
  $('time').textContent=clock(f)+' / '+clock(plan.frames);$('needle').style.left=(100*f/plan.frames)+'%';
  let selected;
  for(const [b,c,l] of pixels){const active=f>=c.at&&f<c.at+c.frames;b.classList.toggle('active',active);if(active&&l==='V1')selected=c}
- if(selected){$('detail').textContent=selected.id+'  ·  '+(selected.freeze?'定格':(selected.take/selected.frames).toFixed(2)+'×')+'  ·  '+selected.frames+' 帧'+(selected.dissolve?'  ·  叠化 '+selected.dissolve+' 帧':'')}
+ if(selected){$('detail').textContent=selected.id+'  ·  '+(selected.freeze?t.freeze:(selected.take/selected.frames).toFixed(2)+'×')+'  ·  '+selected.frames+' '+t.frames+(selected.dissolve?'  ·  '+t.dissolve+' '+selected.dissolve+' '+t.frames:'')}
 }
 function draw(){
  $('labels').replaceChildren();$('rows').replaceChildren();$('ruler').replaceChildren();pixels=[];
  const unit=100/plan.frames;
- el($('labels'),'div','时间').style.height='21px';
+ el($('labels'),'div',t.time).style.height='21px';
  const n=innerWidth<560?4:10;
  for(let i=0;i<n;i++){let s=el($('ruler'),'span',(i*plan.frames/n/plan.fps).toFixed(1)+'s');s.style.left=(i*100/n)+'%'}
  function lane(label,items,cls){
