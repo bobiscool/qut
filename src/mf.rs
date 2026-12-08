@@ -14,3 +14,15 @@ const SECOND: i64 = 10_000_000;
 const RATE: i64 = 48_000;
 const VIDEO: u32 = MF_SOURCE_READER_FIRST_VIDEO_STREAM.0 as u32;
 const AUDIO: u32 = MF_SOURCE_READER_FIRST_AUDIO_STREAM.0 as u32;
+fn err(s: impl AsRef<str>) -> Error {
+    Error::new(E_FAIL, s.as_ref())
+}
+fn int(d: &Value, key: &str) -> i64 {
+    d[key].as_i64().unwrap_or(0)
+}
+fn number(d: &Value, key: &str) -> f64 {
+    d[key].as_f64().unwrap_or(0.)
+}
+fn string<'a>(d: &'a Value, key: &str) -> &'a str {
+    d[key].as_str().unwrap_or("")
+}
