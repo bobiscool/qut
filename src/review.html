@@ -20,12 +20,12 @@ select:focus-visible{outline:2px solid var(--lime)}
 #keys{white-space:pre-wrap}#labels div:first-child{font-size:11px}
 @media(max-width:650px){header{gap:7px}select{max-width:107px}#msg{max-width:100%;order:5}#save{padding:7px 5px}}
 </style>
-<header><div class="brand"><i></i>Qut <em>STUDIO</em><span id="status">本地</span></div><nav id="tabs"></nav><div id="msg" role="status"></div></header>
-<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="剪辑预览"></video></div>
-<section class="bar"><div class="actions"><button id="play">▶ 播放</button><button id="prev" aria-label="上一帧">❮</button><button id="next" aria-label="下一帧">❯</button><button id="mute">静音</button></div>
-<time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>保存 MP4 ↓</a></div></section>
+<header><div class="brand"><i></i>Qut <em>STUDIO</em><span id="status">Local</span></div><nav id="tabs"></nav><div id="msg" role="status"></div><select id="language" aria-label="Language"></select></header>
+<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="Video preview"></video></div>
+<section class="bar"><div class="actions"><button id="play">▶ Play</button><button id="prev" aria-label="Previous frame">❮</button><button id="next" aria-label="Next frame">❯</button><button id="mute">Mute</button></div>
+<time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>Save MP4 ↓</a></div></section>
 <section id="timeline"><div id="labels"></div><div id="lanes"><div id="ruler"></div><div id="rows"></div><div id="needle"></div></div></section>
-<footer><span id="detail"></span><span class="extras">空格 播放 / 暂停　 ← → 逐帧　 ↑ ↓ 切镜头</span></footer></main>
+<footer><span id="detail"></span><span class="extras" id="keys"></span></footer></main>
 <script>
 const initial=__VERSIONS__;
 const $=id=>document.getElementById(id), v=$('v'), play=$('play'), statusTag=$('status');
