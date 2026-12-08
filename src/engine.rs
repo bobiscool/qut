@@ -21,6 +21,8 @@ pub fn call(req: Value) -> Res<Value> {
     match backend()? {
         #[cfg(target_os = "macos")]
         "apple" => apple::call(req),
+        #[cfg(windows)]
+        "mf" => mf::call(req),
         _ => web::call(req),
     }
 }
