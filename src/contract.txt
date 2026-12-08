@@ -1,5 +1,5 @@
-qut 0.3 • macOS (Apple by default), Windows and Linux (web)
-doctor returns byte counts and backend. For web, run add web once (offline) then doctor web. Require avc=true. Set QUT_BROWSER to an installed Chrome or Edge executable if needed. remove web uninstalls the addon. QUT_BACKEND=web selects it on Mac.
+qut 0.3 • macOS (apple), Windows (mf), Linux (web) • GPL-3.0-only
+doctor returns byte counts and backend. For web, run add web once (offline) then doctor web. Require avc=true. Set QUT_BROWSER to an installed Chrome or Edge executable if needed. remove web uninstalls the addon. QUT_BACKEND=web selects it on Mac or Windows.
 compile PROJECT.json checks structure and local paths without a browser. plan also checks source media with the selected backend.
 probe FILE reports input codecs. doctor project PROJECT.json [--codec h264|hevc] checks the plan and test-exports up to the first second only. On Mac, if the default fails and web passes, apply the returned render_env to subsequent commands.
 plan PROJECT.json | render PROJECT.json NEW.mp4 [--codec h264|hevc] | patch PROJECT.json CHANGES.json NEW.json
