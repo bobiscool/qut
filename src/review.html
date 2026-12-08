@@ -30,6 +30,49 @@ select:focus-visible{outline:2px solid var(--lime)}
 const initial=__VERSIONS__;
 const $=id=>document.getElementById(id), v=$('v'), play=$('play'), statusTag=$('status');
 let list=[], index=0, plan, revision=-1, pixels=[], dragging=false;
+const languages=__LOCALES__;
+const picker=$('language');
+let t, liveState=null;
+function locale(value){
+ const tag=(value||'').toLowerCase();
+ if(/^zh(-|$)/.test(tag))return /-(hant|tw|hk|mo)(-|$)/.test(tag)?'zh-Hant':'zh-Hans';
+ const base=tag.split('-')[0];
+ return Object.hasOwn(languages,base)?base:null;
+}
+function statusText(){
+ const state=liveState;
+ statusTag.textContent=initial?t.local:state?.offline?t.offline:t.live;
+ const msg=state?.message||'';
+ $('msg').textContent=initial?t.final:state?.offline?t.disconnected:
+   !state||msg==='preparing'?t.preparing:
+   msg.startsWith('rendering · ')?t.rendering+msg.slice(9):
+   msg.endsWith(' · media_changed')?msg.slice(0,-13)+t.changed:
+   msg||t.synced+' · r'+revision;
+}
+function controls(){
+ play.textContent=v.paused?'▶ '+t.play:'Ⅱ '+t.pause;
+ $('mute').textContent=v.muted?t.unmute:t.mute;
+ $('save').textContent=(initial?t.save:t.draft)+' ↓';
+}
+function setLocale(key){
+ t=languages[key];picker.value=key;document.documentElement.lang=key;
+ for(const [id,label] of [['language',t.language],['prev',t.prev],['next',t.next],['v',t.preview]]){
+   $(id).setAttribute('aria-label',label);$(id).title=label;
+ }
+ $('keys').textContent=t.keys;
+ controls();statusText();
+ if(plan){draw();tick()}
+}
+for(const [tag,pack] of Object.entries(languages))el(picker,'option',pack.name).value=tag;
+let saved;
+try{saved=localStorage.getItem('qut.language')}catch{}
+const requested=new URLSearchParams(location.search).get('lang');
+setLocale(locale(requested)||locale(saved)||(navigator.languages||[navigator.language]).map(locale).find(Boolean)||'en');
+picker.onchange=()=>{
+ setLocale(picker.value);
+ try{localStorage.setItem('qut.language',picker.value)}catch{}
+ try{const u=new URL(location.href);u.searchParams.set('lang',picker.value);history.replaceState(null,'',u)}catch{}
+};
 const pad=n=>String(n).padStart(2,'0');
 function clock(frame){const fps=plan.fps;return pad(Math.floor(frame/(fps*60)))+':'+pad(Math.floor(frame/fps)%60)+'.'+pad(frame%fps)}
 function el(parent,type,txt,cls){const e=document.createElement(type);e.textContent=txt;e.className=cls||'';parent.append(e);return e}
