@@ -119,7 +119,7 @@ function choose(i,stay=false){
  for(const [j,b] of [...$('tabs').children].entries())b.classList.toggle('active',i===j);
  $('spec').textContent=plan.width+' × '+plan.height+'　'+plan.fps+' fps';
  const file=x.file||String(i+1)+'.mp4';
- $('save').href=file;$('save').download=x.name+'.mp4';$('save').textContent=initial?'保存 MP4 ↓':'保存预览 ↓';
+ $('save').href=file;$('save').download=x.name+'.mp4';controls();
  v.onloadedmetadata=()=>{seek(oldTime);if(resume)v.play().catch(()=>{})};v.src=file;draw();tick()
 }
 function receive(versions){
@@ -130,9 +130,9 @@ function receive(versions){
 }
 function toggle(){if(!plan)return;if(v.paused)v.play().catch(()=>{});else v.pause()}
 function step(d){if(!plan)return;v.pause();seek((Math.floor(v.currentTime*plan.fps+.0001)+d+.01)/plan.fps)}
-play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{play.textContent='Ⅱ 暂停';loop()};v.onpause=()=>{play.textContent='▶ 播放';tick()};v.onseeked=tick;
+play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{controls();loop()};v.onpause=()=>{controls();tick()};v.onseeked=tick;
 function loop(){tick();if(!v.paused)requestAnimationFrame(loop)}
-$('mute').onclick=()=>{v.muted=!v.muted;$('mute').textContent=v.muted?'开声':'静音'};
+$('mute').onclick=()=>{v.muted=!v.muted;controls()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 const lanes=$('lanes');function scrub(e){if(!plan)return;const r=lanes.getBoundingClientRect();seek((e.clientX-r.left)/r.width*plan.frames/plan.fps)}
 lanes.onpointerdown=e=>{dragging=true;v.pause();lanes.setPointerCapture(e.pointerId);scrub(e)};
