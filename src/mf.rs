@@ -26,3 +26,10 @@ fn number(d: &Value, key: &str) -> f64 {
 fn string<'a>(d: &'a Value, key: &str) -> &'a str {
     d[key].as_str().unwrap_or("")
 }
+fn path(s: &str) -> HSTRING {
+    // std::fs::canonicalize returns extended-length names. MF expects a DOS path.
+    if let Some(unc) = s.strip_prefix(r"\\?\UNC\") {
+        return HSTRING::from(format!(r"\\{unc}"));
+    }
+    HSTRING::from(s.strip_prefix(r"\\?\").unwrap_or(s))
+}
