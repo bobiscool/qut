@@ -49,3 +49,16 @@ unsafe fn run_job(job: &Value) -> Result<Value> {
     CoUninitialize();
     result
 }
+unsafe fn dispatch(job: &Value) -> Result<Value> {
+    let _graphics = draw::Session::start()?;
+    if let Some(src) = job["src"].as_str() {
+        let reader = open(src)?;
+        let mut info = metadata(&reader)?;
+        if let Some(power) = job["power"].as_f64() {
+            let seconds = number(&info, "seconds");
+            if info["video"] != true || info["audio"] != true || !(0. < seconds && seconds <= 1200.)
+            {
+                return Err(err("roughcut requires video with audio up to 20 minutes"));
+            }
+            let mut pcm = Audio::new(reader, 0)?;
+            info["activity"] = json!(pcm.activity(seconds, power)?);
