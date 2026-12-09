@@ -108,3 +108,20 @@ unsafe fn dispatch(job: &Value) -> Result<Value> {
     output::render(job, &mut tracks)
 }
 
+struct Track<'a> {
+    d: &'a Value,
+    src: &'a str,
+    audio: bool,
+    video: bool,
+    at: i64,
+    end: i64,
+    speed: f64,
+    source_start: f64,
+    gain: f32,
+    freeze: bool,
+    fade_in: f64,
+    fade_out: f64,
+    picture: Option<Bitmap>,
+    decoder: Option<Video>,
+    sound: Option<Audio>,
+}
