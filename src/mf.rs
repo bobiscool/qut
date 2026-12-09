@@ -125,3 +125,31 @@ struct Track<'a> {
     decoder: Option<Video>,
     sound: Option<Audio>,
 }
+impl<'a> Track<'a> {
+    unsafe fn new(d: &'a Value, p: &Value, fps: i64) -> Result<Self> {
+        let at = int(d, "at");
+        let frames = int(d, "frames");
+        let main = d["src"].is_string();
+        let take = if main { int(d, "take") } else { frames };
+        let fade = int(d, "fade") as f64;
+        let mut item = Self {
+            d,
+            src: "",
+            at,
+            end: at + frames,
+            speed: take as f64 / frames as f64,
+            source_start: int(d, "start") as f64,
+            gain: number(d, "gain") as f32,
+            freeze: d["freeze"] == true,
+            video: false,
+            audio: false,
+            fade_in: if main {
+                int(d, "dissolve") as f64
+            } else {
+                fade
+            },
+            fade_out: fade,
+            picture: None,
+            decoder: None,
+            sound: None,
+        };
