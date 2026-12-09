@@ -181,3 +181,16 @@ impl<'a> Track<'a> {
         }
         Ok(item)
     }
+    fn level(&self, f: f64) -> f64 {
+        let a = if self.fade_in > 0. {
+            (f - self.at as f64) / self.fade_in
+        } else {
+            1.
+        };
+        let b = if self.fade_out > 0. {
+            (self.end as f64 - f) / self.fade_out
+        } else {
+            1.
+        };
+        a.min(b).clamp(0., 1.)
+    }
