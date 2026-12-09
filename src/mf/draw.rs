@@ -11,3 +11,22 @@ fn check_status(status: Status) -> Result<()> {
         Err(err(format!("GDI+ status {}", status.0)))
     }
 }
+pub struct Session(usize);
+impl Session {
+    pub unsafe fn start() -> Result<Self> {
+        let mut token = 0;
+        let init = GdiplusStartupInput {
+            GdiplusVersion: 1,
+            SuppressExternalCodecs: true.into(),
+            ..Default::default()
+        };
+        check_status(GdiplusStartup(&mut token, &init, null_mut()))?;
+        Ok(Self(token))
+    }
+}
+impl Drop for Session {
+    fn drop(&mut self) {
+        unsafe { GdiplusShutdown(self.0) }
+    }
+}
+
