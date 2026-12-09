@@ -84,3 +84,27 @@ unsafe fn dispatch(job: &Value) -> Result<Value> {
         }
         return Ok(info);
     }
+    let p = &job["plan"];
+    let fps = int(p, "fps");
+    let clips = p["clips"].as_array().ok_or_else(|| err("missing clips"))?;
+    let layers = p["layers"]
+        .as_array()
+        .ok_or_else(|| err("missing layers"))?;
+    let mut tracks = vec![];
+    for d in clips
+        .iter()
+        .chain(layers.iter().filter(|d| d["video"].is_string()))
+        .chain(layers.iter().filter(|d| !d["video"].is_string()))
+    {
+        let track = Track::new(d, p, fps).map_err(|e| err(format!("{}: {e}", string(d, "id"))))?;
+        tracks.push(track);
+    }
+    if !job["out"].is_string() {
+        return Ok(json!({"valid":true}));
+    }
+    for (prev, clip) in tracks.iter_mut().zip(clips.iter().skip(1)) {
+        prev.fade_out = int(clip, "dissolve") as f64;
+    }
+    output::render(job, &mut tracks)
+}
+
