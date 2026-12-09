@@ -229,3 +229,25 @@ impl<'a> Track<'a> {
         let rect = canvas.position(self.d, picture, u);
         canvas.draw(picture, rect, alpha as f32, inset, self.d["mirror"] == true)
     }
+    unsafe fn mix(&mut self, pcm: &mut [[f32; 2]], first: i64, fps: i64) -> Result<()> {
+        if !self.audio {
+            return Ok(());
+        }
+        let origin = self
+            .time(first as f64 * fps as f64 / RATE as f64, fps)
+            .max(0);
+        if self.sound.is_none() {
+            self.sound = Some(Audio::new(open(self.src)?, origin)?);
+        }
+        for (j, pair) in pcm.iter_mut().enumerate() {
+            let f = ((first + j as i64) * fps) as f64 / RATE as f64;
+            let gain = self.gain * self.level(f) as f32;
+            let time = self.time(f, fps);
+            let samples = self.sound.as_mut().unwrap().at(time)?;
+            for k in 0..2 {
+                pair[k] += samples[k] * gain;
+            }
+        }
+        Ok(())
+    }
+}
