@@ -194,3 +194,11 @@ impl<'a> Track<'a> {
         };
         a.min(b).clamp(0., 1.)
     }
+    fn time(&self, f: f64, fps: i64) -> i64 {
+        let offset = if self.freeze {
+            0.
+        } else {
+            (f - self.at as f64) * self.speed
+        };
+        ((self.source_start + offset) * SECOND as f64 / fps as f64).round() as i64
+    }
