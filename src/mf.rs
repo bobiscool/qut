@@ -62,3 +62,25 @@ unsafe fn dispatch(job: &Value) -> Result<Value> {
             }
             let mut pcm = Audio::new(reader, 0)?;
             info["activity"] = json!(pcm.activity(seconds, power)?);
+        } else if let Some(file) = job["sheet"].as_str() {
+            let seconds = number(&info, "seconds");
+            let mut sheet = Bitmap::blank(1200, 675)?;
+            let mut times = vec![];
+            for i in 0..9 {
+                let t = (seconds * SECOND as f64 * (2 * i + 1) as f64 / 18.) as i64;
+                let mut video = Video::new(open(src)?, t)?;
+                let (picture, pts) = video.at(t)?;
+                sheet.draw(
+                    picture,
+                    [(i % 3) as f32 * 400., (i / 3) as f32 * 225., 400., 225.],
+                    1.,
+                    true,
+                    false,
+                )?;
+                times.push(pts as f64 / SECOND as f64);
+            }
+            sheet.jpg(file)?;
+            return Ok(json!({"file":file,"seconds":times}));
+        }
+        return Ok(info);
+    }
