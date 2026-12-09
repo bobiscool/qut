@@ -202,3 +202,30 @@ impl<'a> Track<'a> {
         };
         ((self.source_start + offset) * SECOND as f64 / fps as f64).round() as i64
     }
+    unsafe fn paint(&mut self, canvas: &mut Bitmap, f: i64, fps: i64) -> Result<()> {
+        let t = self.time(f as f64, fps);
+        let u = (f - self.at) as f32 / (self.end - self.at) as f32;
+        let alpha = if self.d["src"].is_string() {
+            // The outgoing image stays opaque under the incoming dissolve.
+            if self.fade_in > 0. {
+                ((f - self.at) as f64 / self.fade_in).min(1.)
+            } else {
+                1.
+            }
+        } else {
+            self.level(f as f64)
+        };
+        let picture = if self.video {
+            if self.decoder.is_none() {
+                self.decoder = Some(Video::new(open(self.src)?, t)?);
+            }
+            self.decoder.as_mut().unwrap().at(t)?.0
+        } else if let Some(image) = &self.picture {
+            image
+        } else {
+            return Ok(());
+        };
+        let inset = self.d["video"].is_string() || self.d["image"].is_string();
+        let rect = canvas.position(self.d, picture, u);
+        canvas.draw(picture, rect, alpha as f32, inset, self.d["mirror"] == true)
+    }
