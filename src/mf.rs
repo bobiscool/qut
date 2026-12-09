@@ -153,3 +153,31 @@ impl<'a> Track<'a> {
             decoder: None,
             sound: None,
         };
+        if let Some(image) = d["image"].as_str() {
+            item.picture = Some(Bitmap::load(image)?);
+        } else if d["text"].is_string() {
+            item.picture = Some(Bitmap::title(d, p)?);
+        } else {
+            let sound = d["audio"].is_string();
+            item.src = string(
+                d,
+                if main {
+                    "src"
+                } else if sound {
+                    "audio"
+                } else {
+                    "video"
+                },
+            );
+            let info = metadata(&open(item.src)?)?;
+            if info[if sound { "audio" } else { "video" }] != true {
+                return Err(err("missing required media track"));
+            }
+            if (int(d, "start") + take) as f64 / fps as f64 > number(&info, "seconds") + 0.0001 {
+                return Err(err("source range out of bounds"));
+            }
+            item.video = !sound;
+            item.audio = (main || sound) && info["audio"] == true && number(d, "gain") > 0.;
+        }
+        Ok(item)
+    }
