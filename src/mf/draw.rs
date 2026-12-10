@@ -30,3 +30,22 @@ impl Drop for Session {
     }
 }
 
+macro_rules! resource {
+    ($name:ident,$ty:ty,$free:ident) => {
+        struct $name(*mut $ty);
+        impl Drop for $name {
+            fn drop(&mut self) {
+                unsafe {
+                    let _ = $free(self.0.cast());
+                }
+            }
+        }
+    };
+}
+resource!(Image, GpImage, GdipDisposeImage);
+resource!(Graphics, GpGraphics, GdipDeleteGraphics);
+resource!(Attr, GpImageAttributes, GdipDisposeImageAttributes);
+resource!(Family, GpFontFamily, GdipDeleteFontFamily);
+resource!(Font, GpFont, GdipDeleteFont);
+resource!(Brush, GpSolidFill, GdipDeleteBrush);
+resource!(Format, GpStringFormat, GdipDeleteStringFormat);
