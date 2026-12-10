@@ -125,3 +125,22 @@ impl Bitmap {
             pixels: vec![],
         })
     }
+    pub unsafe fn title(d: &Value, p: &Value) -> Result<Self> {
+        let [_, _, w, h] = rect(&d["rect"], int(p, "width") as f32, int(p, "height") as f32);
+        let bmp = Self::blank(w.ceil() as u32, h.ceil() as u32)?;
+        let g = alloc!(Graphics, GdipGetImageGraphicsContext, bmp.image.0);
+        check_status(GdipGraphicsClear(g.0, color(d, "background", 0)))?;
+        let family = alloc!(Family, GdipGetGenericFontFamilySansSerif);
+        let brush = alloc!(Brush, GdipCreateSolidFill, color(d, "color", 0xffffffff));
+        let layout = alloc!(Format, GdipCreateStringFormat, StringFormatFlagsNoWrap.0, 0);
+        check_status(GdipSetStringFormatAlign(layout.0, StringAlignmentCenter))?;
+        check_status(GdipSetStringFormatLineAlign(
+            layout.0,
+            StringAlignmentCenter,
+        ))?;
+        let text = HSTRING::from(string(d, "text"));
+        let area = RectF {
+            Width: w,
+            Height: h,
+            ..Default::default()
+        };
