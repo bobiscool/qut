@@ -65,3 +65,14 @@ pub struct Bitmap {
     // GDI+ borrows this allocation until the image handle has been released.
     pixels: Vec<u8>,
 }
+fn color(d: &Value, key: &str, default: u32) -> u32 {
+    let s = string(d, key);
+    match u32::from_str_radix(s, 16) {
+        Ok(v) if s.len() == 8 => v.rotate_right(8),
+        Ok(v) => 0xff000000 | v,
+        _ => default,
+    }
+}
+fn rect(r: &Value, w: f32, h: f32) -> [f32; 4] {
+    std::array::from_fn(|i| r[i].as_f64().unwrap_or(0.) as f32 * if i % 2 == 0 { w } else { h })
+}
