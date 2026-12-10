@@ -185,3 +185,28 @@ impl Bitmap {
         ))?;
         Ok(bmp)
     }
+    pub fn position(&self, d: &Value, src: &Self, u: f32) -> [f32; 4] {
+        let point = |v: &Value| {
+            if d["src"].is_string() {
+                let scale = v[0].as_f64().unwrap() as f32 * (self.w / src.w).max(self.h / src.h);
+                let (w, h) = (src.w * scale, src.h * scale);
+                let x = (self.w * 0.5 - w * v[1].as_f64().unwrap() as f32)
+                    .max(self.w - w)
+                    .min(0.);
+                let y = (self.h * 0.5 - h * v[2].as_f64().unwrap() as f32)
+                    .max(self.h - h)
+                    .min(0.);
+                [x, y, w, h]
+            } else {
+                rect(v, self.w, self.h)
+            }
+        };
+        let (a, b) = if d["src"].is_string() {
+            (&d["from"], &d["to"])
+        } else {
+            (&d["rect"], &d["end_rect"])
+        };
+        let a = point(a);
+        let b = if b.is_null() { a } else { point(b) };
+        std::array::from_fn(|i| a[i] + (b[i] - a[i]) * u)
+    }
