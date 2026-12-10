@@ -76,3 +76,24 @@ fn color(d: &Value, key: &str, default: u32) -> u32 {
 fn rect(r: &Value, w: f32, h: f32) -> [f32; 4] {
     std::array::from_fn(|i| r[i].as_f64().unwrap_or(0.) as f32 * if i % 2 == 0 { w } else { h })
 }
+impl Bitmap {
+    unsafe fn make(w: u32, h: u32, mut pixels: Vec<u8>, format: i32) -> Result<Self> {
+        let mut raw = null_mut();
+        check_status(GdipCreateBitmapFromScan0(
+            w as i32,
+            h as i32,
+            (4 * w) as i32,
+            format,
+            Some(pixels.as_mut_ptr()),
+            &mut raw,
+        ))?;
+        Ok(Self {
+            image: Image(raw.cast()),
+            w: w as f32,
+            h: h as f32,
+            pixels,
+        })
+    }
+    pub unsafe fn blank(w: u32, h: u32) -> Result<Self> {
+        Self::make(w, h, vec![0; w as usize * h as usize * 4], ARGB)
+    }
