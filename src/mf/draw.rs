@@ -144,3 +144,44 @@ impl Bitmap {
             Height: h,
             ..Default::default()
         };
+        let size = d["size"].as_u64().unwrap_or(36) as f32;
+        let font = alloc!(
+            Font,
+            GdipCreateFont,
+            family.0,
+            size,
+            FontStyleBold.0,
+            UnitPixel
+        );
+        let mut bounds = RectF::default();
+        check_status(GdipMeasureString(
+            g.0,
+            &text,
+            -1,
+            font.0,
+            &RectF::default(),
+            layout.0,
+            &mut bounds,
+            null_mut(),
+            null_mut(),
+        ))?;
+        let size = size * (w / bounds.Width).min(h / bounds.Height).min(1.);
+        let fit = alloc!(
+            Font,
+            GdipCreateFont,
+            family.0,
+            size,
+            FontStyleBold.0,
+            UnitPixel
+        );
+        check_status(GdipDrawString(
+            g.0,
+            &text,
+            -1,
+            fit.0,
+            &area,
+            layout.0,
+            brush.0.cast(),
+        ))?;
+        Ok(bmp)
+    }
