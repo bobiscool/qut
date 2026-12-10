@@ -278,3 +278,19 @@ impl Bitmap {
             null_mut(),
         ))
     }
+    pub unsafe fn jpg(&self, file: &str) -> Result<()> {
+        let jpeg = GUID::from_u128(0x557cf401_1a04_11d3_9a73_0000f81ef32e);
+        // Save into a private path. Publish only with a non-overwriting link.
+        let dst = Path::new(file);
+        let tmp = dst.with_extension(engine::nonce().map_err(err)?);
+        let name = tmp.to_str().ok_or_else(|| err("invalid output path"))?;
+        let result = check_status(GdipSaveImageToFile(
+            self.image.0,
+            &path(name),
+            &jpeg,
+            null(),
+        ))
+        .and_then(|_| fs::hard_link(&tmp, dst).map_err(|e| err(e.to_string())));
+        let _ = fs::remove_file(tmp);
+        result
+    }
