@@ -237,3 +237,44 @@ impl Bitmap {
             0,
             false,
         ))?;
+        if mirror {
+            check_status(GdipScaleWorldTransform(g.0, -1., 1., MatrixOrderAppend))?;
+            check_status(GdipTranslateWorldTransform(
+                g.0,
+                self.w,
+                0.,
+                MatrixOrderAppend,
+            ))?;
+        }
+        if alpha < 1. {
+            let mut m = ColorMatrix::default();
+            for i in 0..5 {
+                m.m[i * 6] = 1.;
+            }
+            m.m[18] = alpha;
+            check_status(GdipSetImageAttributesColorMatrix(
+                attr.0,
+                ColorAdjustTypeBitmap,
+                true,
+                &m,
+                null(),
+                ColorMatrixFlagsDefault,
+            ))?;
+        }
+        check_status(GdipDrawImageRectRect(
+            g.0,
+            src.image.0,
+            x,
+            y,
+            w,
+            h,
+            0.,
+            0.,
+            src.w,
+            src.h,
+            UnitPixel,
+            attr.0,
+            0,
+            null_mut(),
+        ))
+    }
