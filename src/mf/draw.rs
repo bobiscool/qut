@@ -49,3 +49,19 @@ resource!(Family, GpFontFamily, GdipDeleteFontFamily);
 resource!(Font, GpFont, GdipDeleteFont);
 resource!(Brush, GpSolidFill, GdipDeleteBrush);
 resource!(Format, GpStringFormat, GdipDeleteStringFormat);
+macro_rules! alloc {
+    ($ty:ident,$func:ident $(,$arg:expr)*)=>{{
+        let mut handle=null_mut();
+        check_status($func($($arg,)* &mut handle))?;
+        $ty(handle)
+    }}
+}
+const ARGB: i32 = 0x26200a;
+const RGB: i32 = 0x22009;
+pub struct Bitmap {
+    image: Image,
+    w: f32,
+    h: f32,
+    // GDI+ borrows this allocation until the image handle has been released.
+    pixels: Vec<u8>,
+}
