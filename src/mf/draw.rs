@@ -97,3 +97,16 @@ impl Bitmap {
     pub unsafe fn blank(w: u32, h: u32) -> Result<Self> {
         Self::make(w, h, vec![0; w as usize * h as usize * 4], ARGB)
     }
+    pub unsafe fn video(w: u32, h: u32, pixels: Vec<u8>, rotation: u32) -> Result<Self> {
+        let mut bmp = Self::make(w, h, pixels, RGB)?;
+        if rotation != 0 {
+            check_status(GdipImageRotateFlip(
+                bmp.image.0,
+                RotateFlipType((rotation / 90) as i32),
+            ))?;
+            if matches!(rotation, 90 | 270) {
+                std::mem::swap(&mut bmp.w, &mut bmp.h);
+            }
+        }
+        Ok(bmp)
+    }
