@@ -110,3 +110,18 @@ impl Bitmap {
         }
         Ok(bmp)
     }
+    pub unsafe fn load(file: &str) -> Result<Self> {
+        let image = alloc!(Image, GdipLoadImageFromFile, &path(file));
+        let (mut w, mut h) = (0, 0);
+        check_status(GdipGetImageWidth(image.0, &mut w))?;
+        check_status(GdipGetImageHeight(image.0, &mut h))?;
+        if w == 0 || h == 0 {
+            return Err(err("empty image"));
+        }
+        Ok(Self {
+            image,
+            w: w as f32,
+            h: h as f32,
+            pixels: vec![],
+        })
+    }
