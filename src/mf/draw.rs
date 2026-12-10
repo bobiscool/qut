@@ -210,3 +210,30 @@ impl Bitmap {
         let b = if b.is_null() { a } else { point(b) };
         std::array::from_fn(|i| a[i] + (b[i] - a[i]) * u)
     }
+    pub unsafe fn draw(
+        &mut self,
+        src: &Self,
+        area: [f32; 4],
+        alpha: f32,
+        contain: bool,
+        mirror: bool,
+    ) -> Result<()> {
+        if alpha <= 0. {
+            return Ok(());
+        }
+        let [mut x, mut y, mut w, mut h] = area;
+        if contain {
+            let scale = (w / src.w).min(h / src.h);
+            x += (w - src.w * scale) * 0.5;
+            y += (h - src.h * scale) * 0.5;
+            w = src.w * scale;
+            h = src.h * scale;
+        }
+        let g = alloc!(Graphics, GdipGetImageGraphicsContext, self.image.0);
+        let attr = alloc!(Attr, GdipCreateImageAttributes);
+        check_status(GdipSetImageAttributesWrapMode(
+            attr.0,
+            WrapModeTileFlipXY,
+            0,
+            false,
+        ))?;
