@@ -294,3 +294,7 @@ impl Bitmap {
         let _ = fs::remove_file(tmp);
         result
     }
+    pub fn pixels(&self) -> &[u8] {
+        &self.pixels
+    }
+}
