@@ -47,3 +47,23 @@ unsafe fn audio_type(encoded: bool) -> Result<IMFMediaType> {
     }
     Ok(ty)
 }
+unsafe fn write(
+    writer: &IMFSinkWriter,
+    stream: u32,
+    bytes: &[u8],
+    start: i64,
+    end: i64,
+) -> Result<()> {
+    let sample = MFCreateSample()?;
+    let buffer = MFCreateMemoryBuffer(bytes.len() as u32)?;
+    let mut dest = std::ptr::null_mut();
+    buffer.Lock(&mut dest, None, None)?;
+    std::ptr::copy_nonoverlapping(bytes.as_ptr(), dest, bytes.len());
+    buffer.Unlock()?;
+    buffer.SetCurrentLength(bytes.len() as u32)?;
+    sample.AddBuffer(&buffer)?;
+    sample.SetSampleTime(start)?;
+    sample.SetSampleDuration(end - start)?;
+    writer.WriteSample(stream, &sample)
+}
+
