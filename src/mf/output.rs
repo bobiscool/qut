@@ -91,3 +91,12 @@ pub(super) unsafe fn render(job: &Value, tracks: &mut [Track<'_>]) -> Result<Val
     } else {
         None
     };
+    writer.SetInputMediaType(
+        video,
+        &video_type(&MFVideoFormat_NV12, w, h, fps as u32)?,
+        None,
+    )?;
+    if let Some(id) = audio {
+        writer.SetInputMediaType(id, &audio_type(false)?, None)?;
+    }
+    writer.BeginWriting()?;
