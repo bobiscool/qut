@@ -29,3 +29,31 @@ unsafe fn codec(t: Option<&IMFMediaType>) -> Option<&'static str> {
         "unknown"
     })
 }
+pub unsafe fn metadata(r: &IMFSourceReader) -> Result<Value> {
+    let v = r.GetNativeMediaType(VIDEO, 0).ok();
+    let a = r.GetNativeMediaType(AUDIO, 0).ok();
+    if v.is_none() && a.is_none() {
+        return Err(err("no video or audio track"));
+    }
+    let duration =
+        r.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE.0 as u32, &MF_PD_DURATION)?;
+    let seconds = u64::try_from(&duration)? as f64 / SECOND as f64;
+    let mut size = (0, 0);
+    let mut fps = 0.;
+    if let Some(t) = &v {
+        size = unpack(t.GetUINT64(&MF_MT_FRAME_SIZE)?);
+        if matches!(t.GetUINT32(&MF_MT_VIDEO_ROTATION), Ok(90 | 270)) {
+            size = (size.1, size.0);
+        }
+        let (n, d) = unpack(t.GetUINT64(&MF_MT_FRAME_RATE).unwrap_or(0));
+        fps = if n == 0 || d == 0 {
+            30.
+        } else {
+            n as f64 / d as f64
+        };
+    }
+    Ok(
+        json!({"width":size.0,"height":size.1,"source_fps":fps,"seconds":seconds,
+      "video":v.is_some(),"audio":a.is_some(),"video_codec":codec(v.as_ref()),"audio_codec":codec(a.as_ref())}),
+    )
+}
