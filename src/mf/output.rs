@@ -143,3 +143,17 @@ pub(super) unsafe fn render(job: &Value, tracks: &mut [Track<'_>]) -> Result<Val
             )?;
         }
     }
+    writer.Finalize()?;
+    drop(writer);
+    let info = metadata(&open(file)?)?;
+    if info["video_codec"] != job["codec"]
+        || info["width"] != w
+        || info["height"] != h
+        || (sound && info["audio_codec"] != "aac")
+        || (number(&info, "seconds") - count as f64 / fps as f64).abs()
+            > 0.5 / fps as f64 + if sound { 0.05 } else { 0. }
+    {
+        return Err(err(format!("unexpected export metadata: {info}")));
+    }
+    Ok(info)
+}
