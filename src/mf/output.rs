@@ -67,3 +67,27 @@ unsafe fn write(
     writer.WriteSample(stream, &sample)
 }
 
+pub(super) unsafe fn render(job: &Value, tracks: &mut [Track<'_>]) -> Result<Value> {
+    let p = &job["plan"];
+    let (w, h, fps) = (
+        int(p, "width") as u32,
+        int(p, "height") as u32,
+        int(p, "fps"),
+    );
+    let (first, count) = (int(job, "start"), int(job, "length"));
+    let file = string(job, "out");
+    let codec = if job["codec"] == "hevc" {
+        MFVideoFormat_HEVC
+    } else {
+        MFVideoFormat_H264
+    };
+    let writer = MFCreateSinkWriterFromURL(&path(file), None, None)?;
+    let video = writer.AddStream(&video_type(&codec, w, h, fps as u32)?)?;
+    let sound = tracks
+        .iter()
+        .any(|t| t.audio && t.at < first + count && t.end > first);
+    let audio = if sound {
+        Some(writer.AddStream(&audio_type(true)?)?)
+    } else {
+        None
+    };
