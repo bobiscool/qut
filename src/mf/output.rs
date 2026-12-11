@@ -24,3 +24,26 @@ unsafe fn video_type(codec: &GUID, w: u32, h: u32, fps: u32) -> Result<IMFMediaT
     }
     Ok(ty)
 }
+unsafe fn audio_type(encoded: bool) -> Result<IMFMediaType> {
+    let ty = MFCreateMediaType()?;
+    ty.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
+    ty.SetGUID(
+        &MF_MT_SUBTYPE,
+        if encoded {
+            &MFAudioFormat_AAC
+        } else {
+            &MFAudioFormat_PCM
+        },
+    )?;
+    ty.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, RATE as u32)?;
+    ty.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2)?;
+    ty.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)?;
+    ty.SetUINT32(
+        &MF_MT_AUDIO_AVG_BYTES_PER_SECOND,
+        if encoded { 20000 } else { RATE as u32 * 4 },
+    )?;
+    if !encoded {
+        ty.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 4)?;
+    }
+    Ok(ty)
+}
