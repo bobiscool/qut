@@ -120,3 +120,26 @@ pub(super) unsafe fn render(job: &Value, tracks: &mut [Track<'_>]) -> Result<Val
                 t.sound = None;
             }
         }
+        crate::pixels::to_nv12(canvas.pixels(), w as usize, h as usize, &mut nv12);
+        write(
+            &writer,
+            video,
+            &nv12,
+            i * SECOND / fps,
+            (i + 1) * SECOND / fps,
+        )?;
+        if let Some(id) = audio {
+            bytes.clear();
+            for x in pcm.iter().flatten() {
+                bytes.extend_from_slice(&((*x * 32768.).round() as i16).to_le_bytes());
+            }
+            let start = boundary(first);
+            write(
+                &writer,
+                id,
+                &bytes,
+                (a - start) * SECOND / RATE,
+                (b - start) * SECOND / RATE,
+            )?;
+        }
+    }
