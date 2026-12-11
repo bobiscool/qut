@@ -100,3 +100,23 @@ pub(super) unsafe fn render(job: &Value, tracks: &mut [Track<'_>]) -> Result<Val
         writer.SetInputMediaType(id, &audio_type(false)?, None)?;
     }
     writer.BeginWriting()?;
+    let mut canvas = Bitmap::blank(w, h)?;
+    let mut nv12 = vec![0; (w * h * 3 / 2) as usize];
+    let mut pcm = Vec::new();
+    let mut bytes = Vec::new();
+    // Derive both clocks from absolute frame boundaries so rounding never accumulates.
+    let boundary = |f: i64| (f * RATE + fps / 2) / fps;
+    for i in 0..count {
+        let f = first + i;
+        let a = boundary(f);
+        let b = boundary(f + 1);
+        pcm.clear();
+        pcm.resize((b - a) as usize, [0.; 2]);
+        for t in tracks.iter_mut().filter(|t| t.at <= f && f < t.end) {
+            t.paint(&mut canvas, f, fps)?;
+            t.mix(&mut pcm, a, fps)?;
+            if f + 1 == t.end {
+                t.decoder = None;
+                t.sound = None;
+            }
+        }
