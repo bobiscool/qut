@@ -147,3 +147,30 @@ impl Video {
             done: false,
         })
     }
+    unsafe fn picture(&self, s: &IMFSample) -> Result<Bitmap> {
+        let row = self.w as usize * 4;
+        let mut pixels = vec![0u8; row * self.h as usize];
+        let buf = s.ConvertToContiguousBuffer()?;
+        if let Ok(two) = buf.cast::<IMF2DBuffer2>() {
+            let (mut top, mut pitch, mut base, mut len) =
+                (std::ptr::null_mut(), 0, std::ptr::null_mut(), 0);
+            two.Lock2DSize(
+                MF2DBuffer_LockFlags_Read,
+                &mut top,
+                &mut pitch,
+                &mut base,
+                &mut len,
+            )?;
+            let result = (|| {
+                for (y, line) in pixels.chunks_exact_mut(row).enumerate() {
+                    let p = top.wrapping_offset(y as isize * pitch as isize);
+                    let offset = (p as usize).wrapping_sub(base as usize);
+                    if offset.saturating_add(row) > len as usize {
+                        return Err(err("invalid surface stride"));
+                    }
+                    std::ptr::copy_nonoverlapping(p, line.as_mut_ptr(), row);
+                }
+                Ok(())
+            })();
+            two.Unlock2D()?;
+            result?;
