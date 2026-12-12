@@ -99,3 +99,15 @@ unsafe fn next(r: &IMFSourceReader, stream: u32) -> Result<Option<(i64, IMFSampl
         }
     }
 }
+unsafe fn copy(s: &IMFSample) -> Result<Vec<u8>> {
+    let buf = s.ConvertToContiguousBuffer()?;
+    let (mut ptr, mut len) = (std::ptr::null_mut(), 0);
+    buf.Lock(&mut ptr, None, Some(&mut len))?;
+    let bytes = if len == 0 {
+        Vec::new()
+    } else {
+        std::slice::from_raw_parts(ptr, len as usize).to_vec()
+    };
+    buf.Unlock()?;
+    Ok(bytes)
+}
