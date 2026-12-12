@@ -191,3 +191,30 @@ impl Video {
         }
         Bitmap::video(self.w, self.h, pixels, self.rotation)
     }
+    pub unsafe fn at(&mut self, t: i64) -> Result<(&Bitmap, i64)> {
+        // Decode by presentation time, including keyframe preroll after a seek.
+        let mut selected = None;
+        while !self.done {
+            if self.pending.is_none() {
+                self.pending = next(&self.r, VIDEO)?;
+            }
+            let Some((pts, _)) = self.pending.as_ref() else {
+                self.done = true;
+                break;
+            };
+            if *pts > t + 1 && (selected.is_some() || self.current.is_some()) {
+                break;
+            }
+            selected = self.pending.take();
+        }
+        if let Some((pts, s)) = selected {
+            self.current = Some((self.picture(&s)?, pts));
+        }
+        let (pic, pts) = self
+            .current
+            .as_ref()
+            .ok_or_else(|| err("empty video range"))?;
+        Ok((pic, *pts))
+    }
+}
+
