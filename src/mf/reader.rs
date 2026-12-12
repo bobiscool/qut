@@ -282,3 +282,32 @@ impl Audio {
             }
         }
     }
+    pub unsafe fn activity(&mut self, seconds: f64, power: f64) -> Result<String> {
+        let mut bins = vec![(0f64, 0u64); (seconds * 50.).ceil() as usize];
+        while self.advance()? {
+            if self.start as f64 >= seconds * SECOND as f64 {
+                break;
+            }
+            for i in 0..self.samples.len() / 2 {
+                let t = self.start + (i / self.channels) as i64 * SECOND / self.rate;
+                if t < 0 {
+                    continue;
+                }
+                if let Some(b) = bins.get_mut((t / (SECOND / 50)) as usize) {
+                    b.0 += (self.sample(i) as f64).powi(2);
+                    b.1 += 1;
+                }
+            }
+        }
+        Ok(bins
+            .into_iter()
+            .map(|(sum, n)| {
+                if n > 0 && sum >= n as f64 * power {
+                    '1'
+                } else {
+                    '0'
+                }
+            })
+            .collect())
+    }
+}
