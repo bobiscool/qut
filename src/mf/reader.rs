@@ -218,3 +218,31 @@ impl Video {
     }
 }
 
+pub struct Audio {
+    r: IMFSourceReader,
+    rate: i64,
+    channels: usize,
+    start: i64,
+    samples: Vec<u8>,
+    done: bool,
+}
+impl Audio {
+    pub unsafe fn new(r: IMFSourceReader, t: i64) -> Result<Self> {
+        let ty = select(&r, AUDIO, t)?;
+        let rate = ty.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND)? as i64;
+        let channels = ty.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS)? as usize;
+        if rate == 0
+            || !(1..=2).contains(&channels)
+            || ty.GetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE)? != 16
+        {
+            return Err(err("expected mono or stereo 16-bit PCM"));
+        }
+        Ok(Self {
+            r,
+            rate,
+            channels,
+            start: 0,
+            samples: vec![],
+            done: false,
+        })
+    }
