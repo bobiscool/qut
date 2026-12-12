@@ -111,3 +111,13 @@ unsafe fn copy(s: &IMFSample) -> Result<Vec<u8>> {
     buf.Unlock()?;
     Ok(bytes)
 }
+pub struct Video {
+    r: IMFSourceReader,
+    w: u32,
+    h: u32,
+    stride: i32,
+    rotation: u32,
+    current: Option<(Bitmap, i64)>,
+    pending: Option<(i64, IMFSample)>,
+    done: bool,
+}
