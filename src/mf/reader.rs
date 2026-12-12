@@ -174,3 +174,20 @@ impl Video {
             })();
             two.Unlock2D()?;
             result?;
+        } else {
+            let bytes = copy(s)?;
+            let pitch = self.stride.unsigned_abs() as usize;
+            if pitch < row || pitch * self.h as usize > bytes.len() {
+                return Err(err("truncated RGB frame"));
+            }
+            for (y, line) in pixels.chunks_exact_mut(row).enumerate() {
+                let i = if self.stride < 0 {
+                    self.h as usize - 1 - y
+                } else {
+                    y
+                };
+                line.copy_from_slice(&bytes[i * pitch..i * pitch + row]);
+            }
+        }
+        Bitmap::video(self.w, self.h, pixels, self.rotation)
+    }
