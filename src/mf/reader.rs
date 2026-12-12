@@ -246,3 +246,18 @@ impl Audio {
             done: false,
         })
     }
+    unsafe fn advance(&mut self) -> Result<bool> {
+        if self.done {
+            return Ok(false);
+        }
+        let Some((pts, s)) = next(&self.r, AUDIO)? else {
+            self.done = true;
+            return Ok(false);
+        };
+        self.start = pts;
+        self.samples = copy(&s)?;
+        Ok(true)
+    }
+    fn sample(&self, i: usize) -> f32 {
+        i16::from_le_bytes([self.samples[2 * i], self.samples[2 * i + 1]]) as f32 / 32768.
+    }
