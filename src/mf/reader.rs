@@ -75,3 +75,27 @@ unsafe fn select(r: &IMFSourceReader, stream: u32, time: i64) -> Result<IMFMedia
     }
     r.GetCurrentMediaType(stream)
 }
+unsafe fn next(r: &IMFSourceReader, stream: u32) -> Result<Option<(i64, IMFSample)>> {
+    loop {
+        let (mut flags, mut timestamp, mut sample) = (0, 0, None);
+        r.ReadSample(
+            stream,
+            0,
+            None,
+            Some(&mut flags),
+            Some(&mut timestamp),
+            Some(&mut sample),
+        )?;
+        if flags & (MF_SOURCE_READERF_ERROR.0 | MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0) as u32
+            != 0
+        {
+            return Err(err("decoder error or format change"));
+        }
+        if let Some(s) = sample {
+            return Ok(Some((timestamp, s)));
+        }
+        if flags & MF_SOURCE_READERF_ENDOFSTREAM.0 as u32 != 0 {
+            return Ok(None);
+        }
+    }
+}
