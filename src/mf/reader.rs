@@ -57,3 +57,21 @@ pub unsafe fn metadata(r: &IMFSourceReader) -> Result<Value> {
       "video":v.is_some(),"audio":a.is_some(),"video_codec":codec(v.as_ref()),"audio_codec":codec(a.as_ref())}),
     )
 }
+unsafe fn select(r: &IMFSourceReader, stream: u32, time: i64) -> Result<IMFMediaType> {
+    r.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS.0 as u32, false)?;
+    r.SetStreamSelection(stream, true)?;
+    let t = MFCreateMediaType()?;
+    if stream == VIDEO {
+        t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)?;
+        t.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_RGB32)?;
+    } else {
+        t.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)?;
+        t.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)?;
+        t.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)?;
+    }
+    r.SetCurrentMediaType(stream, None, &t)?;
+    if time > 0 {
+        r.SetCurrentPosition(&GUID::zeroed(), &PROPVARIANT::from(time))?;
+    }
+    r.GetCurrentMediaType(stream)
+}
