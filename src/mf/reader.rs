@@ -121,3 +121,29 @@ pub struct Video {
     pending: Option<(i64, IMFSample)>,
     done: bool,
 }
+impl Video {
+    pub unsafe fn new(r: IMFSourceReader, t: i64) -> Result<Self> {
+        let rotation = r
+            .GetNativeMediaType(VIDEO, 0)?
+            .GetUINT32(&MF_MT_VIDEO_ROTATION)
+            .unwrap_or(0);
+        let ty = select(&r, VIDEO, t)?;
+        let (w, h) = unpack(ty.GetUINT64(&MF_MT_FRAME_SIZE)?);
+        if w == 0 || h == 0 || w > 16384 || h > 16384 {
+            return Err(err("invalid decoded dimensions"));
+        }
+        let stride = ty
+            .GetUINT32(&MF_MT_DEFAULT_STRIDE)
+            .map(|x| x as i32)
+            .unwrap_or(-(w as i32) * 4);
+        Ok(Self {
+            r,
+            w,
+            h,
+            stride,
+            rotation,
+            current: None,
+            pending: None,
+            done: false,
+        })
+    }
