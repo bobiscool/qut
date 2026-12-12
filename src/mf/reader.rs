@@ -261,3 +261,24 @@ impl Audio {
     fn sample(&self, i: usize) -> f32 {
         i16::from_le_bytes([self.samples[2 * i], self.samples[2 * i + 1]]) as f32 / 32768.
     }
+    pub unsafe fn at(&mut self, t: i64) -> Result<[f32; 2]> {
+        loop {
+            if t < self.start {
+                return Ok([0.; 2]);
+            }
+            let pos = (t - self.start) as f64 * self.rate as f64 / SECOND as f64;
+            let i = pos.floor() as usize;
+            let n = self.samples.len() / (2 * self.channels);
+            if i < n {
+                return Ok(std::array::from_fn(|ch| {
+                    let k = ch.min(self.channels - 1);
+                    let a = self.sample(i * self.channels + k);
+                    let b = self.sample((i + 1).min(n - 1) * self.channels + k);
+                    a + (b - a) * pos.fract() as f32
+                }));
+            }
+            if !self.advance()? {
+                return Ok([0.; 2]);
+            }
+        }
+    }
