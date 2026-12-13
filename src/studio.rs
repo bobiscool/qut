@@ -9,6 +9,14 @@ use std::{
     thread,
     time::{Duration, SystemTime},
 };
+pub fn html(versions: &str) -> String {
+    const UI: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/studio.deflate"));
+    let src = miniz_oxide::inflate::decompress_to_vec(UI).expect("embedded studio");
+    String::from_utf8(src)
+        .expect("studio UTF-8")
+        .replace("__VERSIONS__", versions)
+}
+
 #[derive(Default)]
 struct State {
     files: BTreeMap<String, PathBuf>,
