@@ -1,4 +1,8 @@
 mod engine;
+#[cfg(windows)]
+mod mf;
+#[cfg(any(windows, test))]
+mod pixels;
 mod roughcut;
 mod studio;
 mod web;
