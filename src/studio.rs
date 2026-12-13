@@ -55,12 +55,10 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
         }
     }
     let extra="Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\nConnection: close";
+    let path = path.split('?').next().unwrap_or(path);
     if path.is_empty() || path == "state" {
         let (mime, body) = if path.is_empty() {
-            (
-                "text/html",
-                include_str!("review.html").replace("__VERSIONS__", "null"),
-            )
+            ("text/html", html("null"))
         } else {
             let st = state.lock().unwrap();
             (
