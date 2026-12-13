@@ -162,7 +162,7 @@ pub fn start(args: &[String]) -> Res<Value> {
         server.local_addr().map_err(|e| e.to_string())?
     );
     let state = Arc::new(Mutex::new(State {
-        message: "准备预览".into(),
+        message: "preparing".into(),
         ..State::default()
     }));
     let st = state.clone();
@@ -201,7 +201,7 @@ pub fn start(args: &[String]) -> Res<Value> {
                 .unwrap_or_default()
                 .to_string_lossy()
                 .to_string();
-            state.lock().unwrap().message = format!("编译中 · {name}");
+            state.lock().unwrap().message = format!("rendering · {name}");
             generation += 1;
             let id = format!("{i}-{generation}.mp4");
             let output = dir.join(&id);
@@ -223,7 +223,7 @@ pub fn start(args: &[String]) -> Res<Value> {
                 export(&v, &output)?;
                 if stamp(&watches[i]) != last[i] {
                     let _ = fs::remove_file(&output);
-                    return Err("素材已变更，重新编译中".into());
+                    return Err("media_changed".into());
                 }
                 clean(&mut v);
                 Ok(json!({"name":name,"file":id,"plan":v}))
