@@ -474,7 +474,9 @@ fn run(args: &[String]) -> Res<Value> {
             for s in files {
                 let file = at(s);
                 let v = prepare(read(&file)?, file.parent().ok_or("invalid path")?)?;
-                versions.push(json!({"name":file.file_stem(),"plan":v}));
+                versions.push(
+                    json!({"name":file.file_stem().unwrap_or_default().to_string_lossy(),"plan":v}),
+                );
             }
             fs::create_dir(&dir).map_err(|e| e.to_string())?;
             for (i, version) in versions.iter().enumerate() {
@@ -485,12 +487,7 @@ fn run(args: &[String]) -> Res<Value> {
                 studio::clean(&mut ver["plan"]);
             }
             let data = json!(versions).to_string().replace('<', "\\u003c");
-            create_file(
-                &dir.join("index.html"),
-                include_str!("review.html")
-                    .replace("__VERSIONS__", &data)
-                    .as_bytes(),
-            )?;
+            create_file(&dir.join("index.html"), studio::html(&data).as_bytes())?;
             Ok(json!({"review":dir.join("index.html"),"versions":files.len()}))
         }
         _ => Err("invalid arguments, run qut help".into()),
