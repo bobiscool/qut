@@ -22,3 +22,21 @@ pub fn to_nv12(src: &[u8], w: usize, h: usize, dst: &mut [u8]) {
         }
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn nv12_rows_and_chroma_order() {
+        let mut dst = [0; 12];
+        let red = [0, 0, 255, 255];
+        let blue = [255, 0, 0, 255];
+        let src = [red, red, blue, blue, red, red, blue, blue].concat();
+        to_nv12(&src, 4, 2, &mut dst);
+        assert_eq!(dst, [63, 63, 32, 32, 63, 63, 32, 32, 102, 240, 240, 118]);
+        to_nv12(&[255; 32], 4, 2, &mut dst);
+        assert_eq!(
+            dst,
+            [235, 235, 235, 235, 235, 235, 235, 235, 128, 128, 128, 128]
+        );
+    }
+}
