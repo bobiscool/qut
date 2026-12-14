@@ -1,4 +1,8 @@
 mod engine;
+#[cfg(windows)]
+mod mf;
+#[cfg(any(windows, test))]
+mod pixels;
 mod roughcut;
 mod studio;
 mod web;
@@ -376,7 +380,9 @@ fn run(args: &[String]) -> Res<Value> {
             json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
-        [a] if a == "--version" => Ok(json!({"version":env!("CARGO_PKG_VERSION")})),
+        [a] if a == "--version" => {
+            Ok(json!({"version":env!("CARGO_PKG_VERSION"),"license":env!("CARGO_PKG_LICENSE")}))
+        }
         [a, s, opts @ ..] if a == "roughcut" => roughcut::run(&cwd, s, opts),
         [a, s, o] if a == "init" => {
             let out = at(o);
@@ -468,7 +474,9 @@ fn run(args: &[String]) -> Res<Value> {
             for s in files {
                 let file = at(s);
                 let v = prepare(read(&file)?, file.parent().ok_or("invalid path")?)?;
-                versions.push(json!({"name":file.file_stem(),"plan":v}));
+                versions.push(
+                    json!({"name":file.file_stem().unwrap_or_default().to_string_lossy(),"plan":v}),
+                );
             }
             fs::create_dir(&dir).map_err(|e| e.to_string())?;
             for (i, version) in versions.iter().enumerate() {
@@ -479,12 +487,7 @@ fn run(args: &[String]) -> Res<Value> {
                 studio::clean(&mut ver["plan"]);
             }
             let data = json!(versions).to_string().replace('<', "\\u003c");
-            create_file(
-                &dir.join("index.html"),
-                include_str!("review.html")
-                    .replace("__VERSIONS__", &data)
-                    .as_bytes(),
-            )?;
+            create_file(&dir.join("index.html"), studio::html(&data).as_bytes())?;
             Ok(json!({"review":dir.join("index.html"),"versions":files.len()}))
         }
         _ => Err("invalid arguments, run qut help".into()),

@@ -1,5 +1,16 @@
 use std::{env, process::Command};
 fn main() {
+    for file in ["src/review.html", "src/locales.json"] {
+        println!("cargo:rerun-if-changed={file}");
+    }
+    let html =
+        include_str!("src/review.html").replace("__LOCALES__", include_str!("src/locales.json"));
+    let packed = miniz_oxide::deflate::compress_to_vec(html.as_bytes(), 9);
+    std::fs::write(
+        std::path::PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("studio.deflate"),
+        packed,
+    )
+    .unwrap();
     if env::var("CARGO_CFG_TARGET_OS").unwrap() != "macos" {
         return;
     }
