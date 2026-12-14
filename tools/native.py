@@ -49,3 +49,9 @@ with TemporaryDirectory(prefix="qut-native-") as tmp:
     assert abs(info['seconds']-1)<.07 and (info['width'],info['height'])==(320,180)
     assert q('roughcut','final.mp4')['frames']>0
     q('render','cut.json','final.mp4',ok=False)
+    shutil.copy(home/'cut.json',home/'Café 01.json')
+    q('review','review','Café 01.json')
+    html=(home/'review/index.html').read_text(encoding='utf-8')
+    assert '"name":"Café 01"' in html and '__LOCALES__' not in html
+    assert not (home/'addons').exists()
+    print('PASS',backend,'native audio, video, roughcut, sheet, plan, preview and export')
