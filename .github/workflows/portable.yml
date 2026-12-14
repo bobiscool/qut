@@ -3,7 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  web:
+  editor:
     strategy:
       fail-fast: false
       matrix:
@@ -14,4 +14,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: cargo test --locked
       - run: cargo build --release --locked
+      - name: Verify native engine without a browser
+        if: runner.os != 'Linux'
+        run: python3 tools/native.py
       - run: python3 tools/portable.py
