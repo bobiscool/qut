@@ -31,3 +31,12 @@ with TemporaryDirectory(prefix="qut-native-") as tmp:
     assert q('roughcut', src, 'first.json')['frames'] == 30
     assert len(q('sheet', src, 'frames.jpg')['seconds']) == 9
     assert (home / 'frames.jpg').read_bytes().startswith(bytes([255,216]))
+    edit = dict(width=320, height=180, fps=30, clips=[
+        dict(id='open', src=src, frames=18),
+        dict(id='end', src=src, start=9, take=15, frames=18, dissolve=6, mirror=True)
+    ], layers=[
+        dict(id='title', on='end', text='Qut · テスト', offset=2, frames=14,
+             rect=[.1, .65, .8, .3], fade=2, size=24),
+        dict(id='sfx', on='end', audio=src, offset=-2, frames=15, gain=.1)
+    ])
+    (home / 'cut.json').write_text(json.dumps(edit),encoding='utf-8')
