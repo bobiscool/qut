@@ -40,3 +40,12 @@ with TemporaryDirectory(prefix="qut-native-") as tmp:
         dict(id='sfx', on='end', audio=src, offset=-2, frames=15, gain=.1)
     ])
     (home / 'cut.json').write_text(json.dumps(edit),encoding='utf-8')
+    assert q('plan','cut.json')['clips'][1]['at'] == 12
+    assert q('doctor','project','cut.json')['backend'] == backend
+    assert q('preview','cut.json','end','preview.mp4')['frames'] == 30
+    assert q('render','cut.json','final.mp4')['frames'] == 30
+    info = q('probe','final.mp4')
+    assert info['video_codec']=='h264' and info['audio_codec']=='aac', info
+    assert abs(info['seconds']-1)<.07 and (info['width'],info['height'])==(320,180)
+    assert q('roughcut','final.mp4')['frames']>0
+    q('render','cut.json','final.mp4',ok=False)
