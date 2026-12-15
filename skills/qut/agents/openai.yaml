@@ -1,4 +1,4 @@
 interface:
-  display_name: "Qut 轻量剪辑"
-  short_description: "用自然语言剪辑本地视频，调整画幅、字幕与声音，导出 MP4 和可编辑工程"
-  default_prompt: "请用 $qut 把这段素材剪成一个节奏明快的短片，保留可编辑工程，并检查导出的画面和声音。"
+  display_name: "Qut"
+  short_description: "Cut footage, revise named shots and render local MP4s"
+  default_prompt: "Use $qut to tighten long pauses in this video, preserve the original, and open both cuts in Studio."
