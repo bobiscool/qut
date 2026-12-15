@@ -31,3 +31,14 @@ The original [Alibi timeline](../demo/alibi.json) runs for 210 frames at 30 fps.
 
 The [compiler](../src/main.rs) resolves each shot start as the previous end minus the incoming dissolve. A layer starts at its anchor plus its signed offset. Frames are zero-based and ranges exclude their end. Source times use the project frame rate. Explicit `take / frames` sets the playback rate. A freeze holds one source position and mutes the clip.
 
+## Where the work happens
+
+| Stage | Responsibility |
+| --- | --- |
+| Inspect | `probe` reads track metadata. `sheet` samples nine frames. Both require a media backend. |
+| Rough cut | The backend measures audio power in 20 ms windows. [Rust](../src/roughcut.rs) keeps handles around sounds, preserves short pauses and rounds into the quiet span. |
+| Compile | Validate IDs, source paths, dimensions, transitions, speed and layer bounds. `compile` only needs the project and local files. |
+| Check | `plan` inspects tracks and duration. `doctor project` also attempts a full-size export of up to one second. Later footage can still fail. |
+| Render | The engine produces a temporary MP4. Qut links the completed output to a new destination so an existing file stays intact. |
+| Review | [Studio](../src/studio.rs) serves a read-only loopback page. The [viewer](../src/review.html) uses the media clock. The standalone `review` page loads local MP4s with source paths removed from the embedded plan. |
+
