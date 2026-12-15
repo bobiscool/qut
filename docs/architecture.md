@@ -52,3 +52,8 @@ The [compiler](../src/main.rs) resolves each shot start as the previous end minu
 
 The [backend selector](../src/engine.rs) accepts `QUT_BACKEND=apple` on macOS, `QUT_BACKEND=mf` on Windows, and `QUT_BACKEND=web` on all supported platforms. The same frame plan can produce different font rasterization, color conversion and pitch across systems. Check [tested formats and limits](0.3.md) before choosing a delivery format.
 
+## Language and media boundaries
+
+The UI dictionary lives in [locales.json](../src/locales.json). The build compresses it together with the player so Studio and offline review use the same controls. An explicit `?lang=` parameter takes precedence over a remembered choice, then browser preferences and finally English. Language selection changes only the interface. Project names, shot IDs, subtitle text and JSON keys remain untouched. Diagnostic details from the OS can appear in the system language.
+
+Qut works on supplied footage, images, text and audio. The [demo generator](../demo/build-fixtures.sh) creates the example animation and sounds before Qut edits them. Model inference, speech recognition and footage generation are outside the executable.
