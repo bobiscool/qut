@@ -15,9 +15,13 @@ Run `qut doctor` and `qut help`. If the command is missing, check the release bi
 
 Read `data.backend`. The default is `apple` on macOS, `mf` on Windows and `web` on Linux. Test native media before suggesting a browser. For Web, check for conflicts and the installation budget in `data.web`. If needed, `qut add web` expands the offline pack. Verify `qut doctor web`. Select it with `QUT_BACKEND=web` for the current job only. Respect explicit codec and engine choices.
 
-处理带声的访谈或口播，可先执行 `qut roughcut FILE` 只读查看保留区间，确认后用 `qut roughcut FILE NEW.json --db -38 --min-ms 500 --pad-ms 120` 生成工程。默认收紧至少半秒的低音量段，两端各留 120 毫秒。`start` 是源起点，`at` 是成片起点。它按 20 毫秒窗口测音量，不能识别台词。遇到轻声、背景音乐或刻意停顿要复听切点。上限 20 分钟、200 镜头，全静音或缺音轨时改用 `init`。
+## Make the cut
 
-简单起剪可用 `qut init FILE NEW.json`。多镜头按 `qut help` 的格式直接写 UTF-8 JSON。素材路径相对工程，尽量把工程和素材放在一起。保留原片和已有工程，所有输出使用新路径。局部改动用 `qut patch OLD.json CHANGES.json NEW.json` 在同目录生成新版本。
+1. Inspect each source with `qut probe FILE` and `qut sheet FILE contact.jpg`. Check motion and sound near important cuts. Nine stills can miss a gesture.
+2. Use `qut init FILE edit.json` for a full take. For a talking-head cut, first inspect `qut roughcut FILE`. Review the proposed ranges, then use `qut roughcut FILE edit.json --db -38 --min-ms 500 --pad-ms 120`. This measures audio level. Check for lost soft speech and preserve deliberate pauses.
+3. For creative edits, write a UTF-8 JSON project from `qut help`. Use stable shot IDs, relative paths and integer project frames. Source duration is `take`, output duration is `frames`. Attach layers with `on` and a signed `offset`. A dissolve belongs to the incoming clip and shortens the total duration.
+4. For revisions, patch just the affected IDs into a new sibling file. For example, save `{"reach":{"frames":48}}` as `change.json` and run `qut patch edit.json change.json v2.json`. Preserve `take` when slowing a shot. Changing `frames` alone on a clip with implicit `take` changes the source range.
+5. Read [the detailed editing reference](references/editor.md) for multi-track work, timing rules, advanced fields and recovery.
 
 - 时间全部用整数工程帧。总帧数等于各镜头 `frames` 之和减去 `dissolve` 之和。后一个镜头带叠化。源片 `start` 和 `take` 也是工程帧，慢放时 `take` 小于 `frames`。定格用 `freeze:true`，省略 `take`，该段原声静音。
 - `from` 和 `to` 为覆盖画布后的缩放与归一化焦点。横转竖时，即使缩放为 1，两侧也会被裁掉。检查人物、动作对象及字幕安全区，必要时切镜或移动焦点。
