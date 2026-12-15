@@ -1,13 +1,13 @@
 ---
 name: qut
-description: 用 Qut CLI 实际剪辑本地视频或修改 Qut JSON 时间线，完成停顿粗剪、裁切、变速、定格、转场、字幕、画中画、配乐、音效、Studio 预览和 MP4 导出。适用于用户提供了素材或工程并希望得到剪辑结果的任务。
+description: Edit or review local footage with Qut, including pause removal, vertical reframing, shot-level revisions, captions, sound design and MP4 export. Use for requests to cut video or work on a Qut timeline. 剪辑本地视频、收紧停顿、修改镜头或导出成片。
 ---
 
 # Qut
 
-把需求落实成可重编的工程。用户要成片时，实际导出、查验并链接 MP4 和工程文件。只要求预览、方案或修改工程时，按要求控制范围。
+Turn an editing request into a local, editable timeline. Use the same commands in Cursor and Codex. Keep the source footage and earlier revisions intact. Match the requested scope, from a plan or preview to a finished export.
 
-多轨剪辑、复杂变速、跨平台适配、改版、排错或需要完整提示词时，先读[完整编辑器操作提示词](references/editor.md)。其中包含 Qut 0.3 的时间线协议、字段约束、诊断步骤、可执行 JSON 和补丁。
+Respond in the user's language. Keep spoken language, caption language and Studio language independent. Preserve names and subtitle text unless translation is requested. Keep JSON keys and CLI flags in English. Studio follows the browser with English fallback. Append `?lang=en`, `?lang=ja` or another supported locale to the printed URL to request a UI language without changing the edit.
 
 ## 确认环境与素材
 
