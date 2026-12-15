@@ -42,3 +42,13 @@ The [compiler](../src/main.rs) resolves each shot start as the previous end minu
 | Render | The engine produces a temporary MP4. Qut links the completed output to a new destination so an existing file stays intact. |
 | Review | [Studio](../src/studio.rs) serves a read-only loopback page. The [viewer](../src/review.html) uses the media clock. The standalone `review` page loads local MP4s with source paths removed from the embedded plan. |
 
+## Platform engines
+
+**macOS.** The [native bridge](../src/media.m) constructs AVFoundation tracks, transform ramps and audio mixes. Core Text and Core Graphics rasterize text and graphics. Core Animation composites overlays during export. The system provides the codecs.
+
+**Windows.** The [native backend](../src/mf.rs) is selected by default as `mf`. The [Source Reader](https://learn.microsoft.com/en-us/windows/win32/medfound/source-reader) supplies decoded frames and PCM. Qut uses the presentation timestamps to choose frames, composites the picture with GDI+, and mixes mono or stereo PCM on a 48 kHz clock. It converts BGRA to BT.709 NV12 and passes video and audio samples to the [Sink Writer](https://learn.microsoft.com/en-us/windows/win32/medfound/sink-writer) for MP4 export. The native renderer requires Windows media components. Encoder support depends on the machine. The current build uses CPU compositing. There is no requirement for a browser to encode through this path.
+
+**Linux and optional Web.** The [browser renderer](../web/render.js) runs in a dedicated local Chrome or Edge profile. Mediabunny handles the container. WebCodecs handles video and Canvas draws the layers. A bundled WebAssembly encoder handles AAC. The [offline extension](../web/THIRD_PARTY.md) ships compressed inside the executable. Installation expands a second copy. The Web mixer caps each render with audio at 20 minutes.
+
+The [backend selector](../src/engine.rs) accepts `QUT_BACKEND=apple` on macOS, `QUT_BACKEND=mf` on Windows, and `QUT_BACKEND=web` on all supported platforms. The same frame plan can produce different font rasterization, color conversion and pitch across systems. Check [tested formats and limits](0.3.md) before choosing a delivery format.
+
