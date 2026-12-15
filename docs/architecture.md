@@ -16,3 +16,18 @@ flowchart LR
     H -->|Revision by shot ID| B
 ```
 
+## A revision in twelve frames
+
+The original [Alibi timeline](../demo/alibi.json) runs for 210 frames at 30 fps. The agent can request a longer reach by changing a single field with `qut patch`. The source range remains 24 frames because the clip explicitly sets `take`.
+
+| Event | Original frame | Revised frame | Reason |
+| --- | ---: | ---: | --- |
+| Reach begins | 42 | 42 | The preceding shot is unchanged |
+| Cup starts to fall | 78 | 90 | The reach grows from 36 to 48 frames |
+| Crash starts | 106 | 118 | Anchored to the reaction with an offset of −2 |
+| Reaction starts | 108 | 120 | The drop lasts 30 frames |
+| Closing caption appears | 156 | 168 | Anchored 12 frames into the last shot |
+| End, exclusive | 210 | 222 | The film grows by 0.4 seconds |
+
+The [compiler](../src/main.rs) resolves each shot start as the previous end minus the incoming dissolve. A layer starts at its anchor plus its signed offset. Frames are zero-based and ranges exclude their end. Source times use the project frame rate. Explicit `take / frames` sets the playback rate. A freeze holds one source position and mutes the clip.
+
