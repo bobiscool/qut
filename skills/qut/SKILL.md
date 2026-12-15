@@ -9,13 +9,11 @@ Turn an editing request into a local, editable timeline. Use the same commands i
 
 Respond in the user's language. Keep spoken language, caption language and Studio language independent. Preserve names and subtitle text unless translation is requested. Keep JSON keys and CLI flags in English. Studio follows the browser with English fallback. Append `?lang=en`, `?lang=ja` or another supported locale to the printed URL to request a UI language without changing the edit.
 
-## 确认环境与素材
+## Find the engine
 
-- 用 `qut doctor` 查看版本、后端和体积，读 `qut help` 中当前版本的工程示例。PATH 缺少可执行文件时可查 `~/.local/bin/qut` 或当前 Qut 仓库的 release 构建。Skill 本身不含引擎。
-- macOS 默认使用 Apple。Windows 和 Linux 使用 Web。需要 Web 时，若 `data.web.installed` 为假、无文件冲突，且 `with_web_bytes` 小于 `limit_exclusive`，可运行 `qut add web` 离线安装内置扩展。用 `qut doctor web` 检查本机 Chrome 或 Edge，必要时将 `QUT_BROWSER` 指到已有浏览器的可执行文件。
-- 用 `qut probe FILE` 读取实际时长、音视频轨道和编码。用 `qut sheet FILE NEW.jpg` 查看九宫格与对应秒数。看图后再确定动作时刻和裁切焦点。若 Mac 原生无法读取源片，尝试在上述检查后用 `QUT_BACKEND=web` 重试。按用户指定的后端和格式执行。
+Run `qut doctor` and `qut help`. If the command is missing, check the release binary in this checkout, `~/.local/bin/qut` or `qut.exe` next to the project. With a source checkout and Rust, build using `cargo build --release --locked`. Use the actual executable path for the rest of the task.
 
-## 组织剪辑
+Read `data.backend`. The default is `apple` on macOS, `mf` on Windows and `web` on Linux. Test native media before suggesting a browser. For Web, check for conflicts and the installation budget in `data.web`. If needed, `qut add web` expands the offline pack. Verify `qut doctor web`. Select it with `QUT_BACKEND=web` for the current job only. Respect explicit codec and engine choices.
 
 处理带声的访谈或口播，可先执行 `qut roughcut FILE` 只读查看保留区间，确认后用 `qut roughcut FILE NEW.json --db -38 --min-ms 500 --pad-ms 120` 生成工程。默认收紧至少半秒的低音量段，两端各留 120 毫秒。`start` 是源起点，`at` 是成片起点。它按 20 毫秒窗口测音量，不能识别台词。遇到轻声、背景音乐或刻意停顿要复听切点。上限 20 分钟、200 镜头，全静音或缺音轨时改用 `init`。
 
