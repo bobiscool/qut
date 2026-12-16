@@ -139,4 +139,8 @@ See [Cursor skills](https://cursor.com/docs/context/skills) and [Codex skills](h
 
 [0.3 measurements and reproduction steps](docs/0.3.md) · [Earlier platform tests](docs/portable.md) · [Editing guide](skills/qut/references/editor.md) · [Third-party notices](web/THIRD_PARTY.md)
 
-This is a development build. The Web extension includes a WebAssembly AAC encoder. Public distribution still needs a licensing review and platform signing.
+## License
+
+Copyright © 2026 Qut contributors. Qut's original code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The software comes without warranty.
+
+Third-party components retain their own terms. See [NOTICE.md](NOTICE.md) for dependencies and the outstanding source review for the bundled AAC encoder. These are unsigned development builds.
