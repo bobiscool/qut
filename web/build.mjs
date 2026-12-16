@@ -4,7 +4,7 @@ import {deflateRawSync} from 'node:zlib';
 import {fileURLToPath} from 'node:url';
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 const license=readFileSync('node_modules/mediabunny/LICENSE','utf8');
-const notice='Mediabunny and @mediabunny/aac-encoder v1.62.0, Copyright Vanilagy and contributors. Source including AAC build instructions: https://github.com/Vanilagy/mediabunny/tree/v1.62.0 . AAC fallback includes FFmpeg libavcodec (https://ffmpeg.org).';
+const notice='Mediabunny 1.62.0 and @mediabunny/aac-encoder 1.65.0, Copyright Vanilagy and contributors. Sources: https://github.com/Vanilagy/mediabunny/tree/v1.62.0 and https://github.com/Vanilagy/mediabunny/tree/v1.65.0/packages/aac-encoder . AAC includes FFmpeg libavcodec and libavutil (LGPL-2.1-or-later), FFmpeg contributors, https://github.com/FFmpeg/FFmpeg/tree/60a2818f76dcd1fee3155b1791304af104a0fc1b . See the Qut release for corresponding source and licenses.';
 const result=await build({absWorkingDir:process.cwd(),entryPoints:['render.js'],platform:'browser',bundle:true,format:'iife',target:'es2022',minify:true,legalComments:'inline',write:false,banner:{js:'/* '+notice+'\n'+license+'*/'}});
 const bytes=result.outputFiles[0].contents;
 const compressed=deflateRawSync(bytes,{level:9});

@@ -1,11 +1,26 @@
 """Smoke-test the default native engine with a clean home and no browser."""
 import json
 import os
+import sys
 from pathlib import Path
 import shutil
 import subprocess
-import sys
 from tempfile import TemporaryDirectory
+import traceback
+
+
+def report_failure(exc_type, exc, tb):
+    # Surface the failing assertion and HRESULT even in the Actions summary.
+    if os.environ.get("GITHUB_ACTIONS"):
+        frame = traceback.extract_tb(tb)[-1]
+        detail = f"{frame.line} — {exc_type.__name__}: {exc}"
+        message = detail.encode("ascii", "backslashreplace").decode("ascii")
+        message = message.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+        print(f"::error file=tools/native.py,line={frame.lineno}::{message}", flush=True)
+    sys.__excepthook__(exc_type, exc, tb)
+
+
+sys.excepthook = report_failure
 
 root = Path(__file__).resolve().parents[1]
 windows = sys.platform == 'win32'
@@ -18,6 +33,8 @@ with TemporaryDirectory(prefix="qut-native-") as tmp:
 
     def q(*args, ok=True):
         p = subprocess.run([exe, *args], env=env, cwd=tmp, capture_output=True, timeout=90)
+        if not p.stdout:
+            raise RuntimeError(f"{args[0]} exited {p.returncode:#x} without JSON: {p.stderr[:500]!r}")
         reply = json.loads(p.stdout)
         assert reply['ok'] == ok == (p.returncode == 0), (args, reply)
         return reply.get('data')
