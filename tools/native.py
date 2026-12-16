@@ -24,7 +24,8 @@ sys.excepthook = report_failure
 
 root = Path(__file__).resolve().parents[1]
 windows = sys.platform == 'win32'
-exe = root / "target/release" / ("qut.exe" if windows else "qut")
+exe = (Path(sys.argv[1]) if len(sys.argv) > 1 else
+       root / "target/release" / ("qut.exe" if windows else "qut")).resolve()
 backend = "mf" if windows else "apple"
 with TemporaryDirectory(prefix="qut-native-") as tmp:
     home = Path(tmp)

@@ -75,7 +75,11 @@ unsafe fn select(r: &IMFSourceReader, stream: u32, time: i64) -> Result<IMFMedia
     }
     r.GetCurrentMediaType(stream)
 }
-unsafe fn next(r: &IMFSourceReader, stream: u32) -> Result<Option<(i64, IMFSample)>> {
+unsafe fn next(
+    r: &IMFSourceReader,
+    stream: u32,
+    mut format_changed: impl FnMut(IMFMediaType) -> Result<()>,
+) -> Result<Option<(i64, IMFSample)>> {
     loop {
         let (mut flags, mut timestamp, mut sample) = (0, 0, None);
         r.ReadSample(
@@ -86,10 +90,13 @@ unsafe fn next(r: &IMFSourceReader, stream: u32) -> Result<Option<(i64, IMFSampl
             Some(&mut timestamp),
             Some(&mut sample),
         )?;
-        if flags & (MF_SOURCE_READERF_ERROR.0 | MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0) as u32
-            != 0
-        {
-            return Err(err("decoder error or format change"));
+        if flags & MF_SOURCE_READERF_ERROR.0 as u32 != 0 {
+            return Err(err("source reader failed while decoding"));
+        }
+        // The first decoded sample can carry a negotiated stride or format.
+        // Process the notification before consuming that same sample.
+        if flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED.0 as u32 != 0 {
+            format_changed(r.GetCurrentMediaType(stream)?)?;
         }
         if let Some(s) = sample {
             return Ok(Some((timestamp, s)));
@@ -111,14 +118,35 @@ unsafe fn copy(s: &IMFSample) -> Result<Vec<u8>> {
     buf.Unlock()?;
     Ok(bytes)
 }
-pub struct Video {
-    r: IMFSourceReader,
+#[derive(Clone, Copy)]
+struct Layout {
     w: u32,
     h: u32,
     stride: i32,
+}
+impl Layout {
+    unsafe fn rgb(ty: &IMFMediaType) -> Result<Self> {
+        if ty.GetGUID(&MF_MT_SUBTYPE)? != MFVideoFormat_RGB32 {
+            return Err(err("expected RGB32 video"));
+        }
+        let (w, h) = unpack(ty.GetUINT64(&MF_MT_FRAME_SIZE)?);
+        if w == 0 || h == 0 || w > 16384 || h > 16384 {
+            return Err(err("invalid decoded dimensions"));
+        }
+        let stride = ty
+            .GetUINT32(&MF_MT_DEFAULT_STRIDE)
+            .map(|x| x as i32)
+            .unwrap_or(-(w as i32) * 4);
+        Ok(Self { w, h, stride })
+    }
+}
+
+pub struct Video {
+    r: IMFSourceReader,
+    layout: Layout,
     rotation: u32,
     current: Option<(Bitmap, i64)>,
-    pending: Option<(i64, IMFSample)>,
+    pending: Option<(i64, IMFSample, Layout)>,
     done: bool,
 }
 impl Video {
@@ -128,28 +156,18 @@ impl Video {
             .GetUINT32(&MF_MT_VIDEO_ROTATION)
             .unwrap_or(0);
         let ty = select(&r, VIDEO, t)?;
-        let (w, h) = unpack(ty.GetUINT64(&MF_MT_FRAME_SIZE)?);
-        if w == 0 || h == 0 || w > 16384 || h > 16384 {
-            return Err(err("invalid decoded dimensions"));
-        }
-        let stride = ty
-            .GetUINT32(&MF_MT_DEFAULT_STRIDE)
-            .map(|x| x as i32)
-            .unwrap_or(-(w as i32) * 4);
         Ok(Self {
             r,
-            w,
-            h,
-            stride,
+            layout: Layout::rgb(&ty)?,
             rotation,
             current: None,
             pending: None,
             done: false,
         })
     }
-    unsafe fn picture(&self, s: &IMFSample) -> Result<Bitmap> {
-        let row = self.w as usize * 4;
-        let mut pixels = vec![0u8; row * self.h as usize];
+    unsafe fn picture(&self, s: &IMFSample, layout: Layout) -> Result<Bitmap> {
+        let row = layout.w as usize * 4;
+        let mut pixels = vec![0u8; row * layout.h as usize];
         let buf = s.ConvertToContiguousBuffer()?;
         if let Ok(two) = buf.cast::<IMF2DBuffer2>() {
             let (mut top, mut pitch, mut base, mut len) =
@@ -176,29 +194,34 @@ impl Video {
             result?;
         } else {
             let bytes = copy(s)?;
-            let pitch = self.stride.unsigned_abs() as usize;
-            if pitch < row || pitch * self.h as usize > bytes.len() {
+            let pitch = layout.stride.unsigned_abs() as usize;
+            if pitch < row || pitch * layout.h as usize > bytes.len() {
                 return Err(err("truncated RGB frame"));
             }
             for (y, line) in pixels.chunks_exact_mut(row).enumerate() {
-                let i = if self.stride < 0 {
-                    self.h as usize - 1 - y
+                let i = if layout.stride < 0 {
+                    layout.h as usize - 1 - y
                 } else {
                     y
                 };
                 line.copy_from_slice(&bytes[i * pitch..i * pitch + row]);
             }
         }
-        Bitmap::video(self.w, self.h, pixels, self.rotation)
+        Bitmap::video(layout.w, layout.h, pixels, self.rotation)
     }
     pub unsafe fn at(&mut self, t: i64) -> Result<(&Bitmap, i64)> {
         // Decode by presentation time, including keyframe preroll after a seek.
         let mut selected = None;
         while !self.done {
             if self.pending.is_none() {
-                self.pending = next(&self.r, VIDEO)?;
+                let layout = &mut self.layout;
+                self.pending = next(&self.r, VIDEO, |ty| {
+                    *layout = Layout::rgb(&ty)?;
+                    Ok(())
+                })?
+                .map(|(pts, sample)| (pts, sample, *layout));
             }
-            let Some((pts, _)) = self.pending.as_ref() else {
+            let Some((pts, _, _)) = self.pending.as_ref() else {
                 self.done = true;
                 break;
             };
@@ -207,8 +230,8 @@ impl Video {
             }
             selected = self.pending.take();
         }
-        if let Some((pts, s)) = selected {
-            self.current = Some((self.picture(&s)?, pts));
+        if let Some((pts, s, layout)) = selected {
+            self.current = Some((self.picture(&s, layout)?, pts));
         }
         let (pic, pts) = self
             .current
@@ -250,7 +273,17 @@ impl Audio {
         if self.done {
             return Ok(false);
         }
-        let Some((pts, s)) = next(&self.r, AUDIO)? else {
+        let Some((pts, s)) = next(&self.r, AUDIO, |ty| {
+            if ty.GetGUID(&MF_MT_SUBTYPE)? != MFAudioFormat_PCM
+                || ty.GetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE)? != 16
+                || ty.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND)? as i64 != self.rate
+                || ty.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS)? as usize != self.channels
+            {
+                return Err(err("incompatible PCM format change"));
+            }
+            Ok(())
+        })?
+        else {
             self.done = true;
             return Ok(false);
         };
