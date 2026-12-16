@@ -21,7 +21,9 @@ In [The Alibi](demo/alibi.json), the agent changes one line, `{"reach":{"frames"
 
 ## Quick start
 
-Build with stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
+Run `qut` on macOS or Linux and `qut.exe` on Windows. The executable can run on its own. Keep the [license](LICENSE), [third-party notices](NOTICE.md) and checksums alongside it when preparing a distribution.
+
+To build from source, use stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
 
 ```sh
 cargo build --release --locked
@@ -32,11 +34,12 @@ qut doctor
 | Platform | Media engine | Setup |
 | --- | --- | --- |
 | macOS on Apple Silicon | AVFoundation, Core Graphics, Core Text, Core Animation | Ready after the build |
-| Windows x64, Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
+| Windows x64 | Media Foundation for decoding and export, GDI+ for graphics | Windows media components required. Cross-built, native playback and export pending Windows testing |
+| Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
 
-On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac, set `QUT_BACKEND=web` to try the browser engine. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
+On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac or Windows, set `QUT_BACKEND=web` to select the browser engine explicitly. For Web, run `qut add web` once, then `qut doctor web`. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
 
-The Mac build measures **977,552 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,821 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
+The Windows x64 build measures **1,057,792 bytes**. The Mac build measures **977,600 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,869 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
 
 ### Make a first cut
 
