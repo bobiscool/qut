@@ -125,9 +125,15 @@ Run `qut` for the command list and `qut help` for the schema. Commands write JSO
 
 Codec availability depends on the machine and the source. Apply the `render_env` returned by the project check to subsequent commands. Studio previews cap the long edge at 1280 pixels. Use `render` or `review` for full resolution.
 
-To use Qut from Codex, put the binary on `PATH` and copy [skills/qut](skills/qut/) into `~/.codex/skills/`. Keep its references directory alongside `SKILL.md`. Then try this prompt.
+## Cursor and Codex
 
-> $qut Tighten long pauses in interview.mp4. Leave a little air around each sentence. Open both versions in Studio so I can compare them.
+One [Agent Skill](skills/qut/SKILL.md) covers both editors. Put the executable on `PATH` and copy the whole `skills/qut` directory to `~/.agents/skills/qut`. For a project-only installation, copy it to `.agents/skills/qut` inside that project. Preserve `references/` and `agents/`. The skill works in the language of your request.
+
+**Cursor** — Select `/qut` and try “Cut this interview to 30 seconds and show me the two longest pauses before trimming.”
+
+**Codex** — Try “$qut Make a vertical cut of this clip. Keep the subject in frame, preserve the original audio, and open Studio.”
+
+See [Cursor skills](https://cursor.com/docs/context/skills) and [Codex skills](https://developers.openai.com/codex/skills/) for discovery settings.
 
 ## Development
 
