@@ -2,7 +2,9 @@
 
 **为 AI 原生剪辑而生。** 我们的目标是让 AI Agent 用 Qut 取代剪映（CapCut）和 Adobe Premiere Pro，完成从素材选择、剪辑、修改到交付的全过程。
 
-![Qut 原创封面和《The Alibi》的五镜头时间线](docs/qut.png)
+![Qut《The Alibi》十轨剪辑时间线，播放头停在杯子下落的第 94 帧](docs/qut.png)
+
+[查看十轨工程](demo/alibi-10.json) · [复现宣传图](docs/0.3.md#ten-track-poster)
 
 [English](README.md) · [技术原理](docs/architecture.md) · [0.3 验收记录](docs/0.3.md) · [GPLv3](LICENSE)
 
@@ -113,6 +115,8 @@ qut render edit.json final-hevc.mp4 --codec hevc
 - `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
 
 ## 样片和验证
+
+[十轨版 The Alibi](demo/alibi-10.json) 在第 94 帧同时用到主画面、画中画回放、动态取景框、标题、字幕、配乐、街道环境音、节奏、拟音和扫频音效。生成素材后，执行 `qut plan demo/alibi-10.json` 查看每层的起止位置，执行 `qut render demo/alibi-10.json demo/ten-track.mp4` 导出十轨版。
 
 [英文样片 The Alibi](demo/alibi.json) 和[三版中文猫咪短片](demo/) 共享一条原创动画素材。只有生成示例输入的脚本使用 Cairo、pkg-config、C 编译器、FFmpeg 和 Python 3，剪辑与成片均由 Qut 直接完成。
 

@@ -1,0 +1,51 @@
+{
+  "width": 1280, "height": 720, "fps": 30,
+  "clips": [
+    {"id":"glance", "src":"take.mp4", "start":0, "frames":42, "to":[1.1,0.48,0.5]},
+    {"id":"reach", "src":"take.mp4", "start":42, "take":24, "frames":36, "from":[1.34,0.53,0.5], "to":[1.6,0.62,0.55]},
+    {"id":"drop", "src":"take.mp4", "start":66, "take":23, "frames":30, "from":[1.52,0.68,0.58], "to":[1.8,0.8,0.69]},
+    {"id":"stare", "src":"take.mp4", "start":89, "frames":36, "from":[1.75,0.38,0.42], "to":[1.98,0.38,0.41]},
+    {"id":"alibi", "src":"take.mp4", "start":125, "frames":66, "from":[1.12,0.42,0.5], "to":[1,0.5,0.5]}
+  ],
+  "layers": [
+    {"id":"wide", "video":"take.mp4", "on":"glance", "offset":12, "start":12, "frames":45,
+     "rect":[0.72,0.052,0.25,0.25], "fade":4},
+    {"id":"alternate", "video":"take.mp4", "on":"reach", "offset":20, "start":48, "frames":42,
+     "rect":[0.42,0.052,0.25,0.25], "fade":3},
+    {"id":"replay", "video":"take.mp4", "on":"stare", "offset":10, "start":31, "frames":66,
+     "rect":[0.72,0.052,0.25,0.25], "fade":4},
+
+    {"id":"cup", "image":"focus.png", "on":"glance", "offset":18, "frames":32,
+     "rect":[0.63,0.39,0.25,0.444], "end_rect":[0.57,0.33,0.3,0.533], "fade":4},
+    {"id":"fall", "image":"focus.png", "on":"drop", "frames":22,
+     "rect":[0.51,0.27,0.3,0.533], "end_rect":[0.70,0.44,0.30,0.533], "fade":3},
+    {"id":"face", "image":"focus.png", "on":"alibi", "offset":2, "frames":56,
+     "rect":[0.12,0.02,0.50,0.889], "end_rect":[0.18,0.055,0.44,0.782], "fade":5},
+
+    {"id":"title", "text":"THE ALIBI", "on":"glance", "frames":40,
+     "rect":[0.03,0.052,0.205,0.085], "size":33, "color":"FFF2D8", "background":"211B30F2", "fade":3},
+    {"id":"cam", "text":"CAM 02", "on":"reach", "offset":20, "frames":42,
+     "rect":[0.42,0.052,0.1,0.045], "size":19, "color":"FFFFFF", "background":"CC341BFF", "fade":3},
+    {"id":"evidence", "text":"REPLAY", "on":"stare", "offset":10, "frames":66,
+     "rect":[0.72,0.052,0.1,0.045], "size":19, "color":"FFFFFF", "background":"CC341BFF", "fade":4},
+    {"id":"claim", "text":"I never touched it.", "on":"glance", "offset":6, "frames":50,
+     "rect":[0.25,0.82,0.5,0.12], "size":42, "fade":4, "color":"FFF6DC", "background":"15192AE6"},
+    {"id":"gravity", "text":"Gravity did it.", "on":"reach", "offset":24, "frames":48,
+     "rect":[0.03,0.82,0.43,0.12], "size":42, "fade":4, "color":"FFF6DC", "background":"15192AE6"},
+    {"id":"line", "text":"I was asleep the whole time.", "on":"alibi", "offset":12, "frames":51,
+     "rect":[0.22,0.81,0.56,0.12], "size":42, "fade":4, "color":"FFF6DC", "background":"15192AE6"},
+
+    {"id":"piano", "audio":"score.wav", "on":"glance", "frames":112, "gain":0.46, "fade":5},
+    {"id":"coda", "audio":"score.wav", "on":"stare", "offset":14, "start":148, "frames":86, "gain":0.34, "fade":7},
+    {"id":"city", "audio":"city.wav", "on":"glance", "offset":1, "frames":209, "gain":0.28, "fade":12},
+    {"id":"pulse", "audio":"pulse.wav", "on":"glance", "offset":12, "frames":103, "gain":0.48, "fade":5},
+    {"id":"release", "audio":"pulse.wav", "on":"stare", "offset":21, "start":111, "frames":74, "gain":0.35, "fade":7},
+    {"id":"blink", "audio":"plop.wav", "on":"glance", "offset":27, "frames":18, "gain":0.23},
+    {"id":"tap", "audio":"plop.wav", "on":"reach", "offset":25, "frames":31, "gain":0.62},
+    {"id":"crash", "audio":"crash.wav", "on":"stare", "offset":-2, "frames":41, "gain":0.70},
+    {"id":"snore", "audio":"sleep.wav", "on":"alibi", "offset":12, "frames":54, "gain":0.85},
+    {"id":"push", "audio":"rewind.wav", "on":"reach", "offset":-6, "frames":22, "gain":0.31},
+    {"id":"slip", "audio":"rewind.wav", "on":"drop", "offset":2, "frames":22, "gain":0.63},
+    {"id":"sweep", "audio":"rewind.wav", "on":"stare", "offset":26, "frames":24, "gain":0.41}
+  ]
+}

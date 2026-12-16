@@ -2,7 +2,9 @@
 
 **AI-native video editing in a single executable.** Qut aims to replace CapCut and Adobe Premiere Pro for AI agents.
 
-![Qut — Cut by intent. Two frames from The Alibi above the five-shot edit and its audio waveform.](docs/qut.png)
+![Qut — Cut by intent. The cat and falling cup above ten synchronized tracks at frame 94.](docs/qut.png)
+
+[Open the ten-track edit](demo/alibi-10.json) · [Rebuild the poster](docs/0.3.md#ten-track-poster)
 
 > “Hold the reach a little longer. Let the crash land just before we see the cat’s face.”
 
@@ -72,7 +74,7 @@ The source must have video and audio and run at most 20 minutes. An all-quiet so
 
 ## Edit by shot
 
-The [cover film](demo/alibi.json) follows a cat, a cup, and a questionable alibi. In the second shot, Qut plays 24 source frames over 36 output frames while pushing in on the paw.
+The [five-shot edit](demo/alibi.json) follows a cat, a cup, and a questionable alibi. In the second shot, Qut plays 24 source frames over 36 output frames while pushing in on the paw.
 
 ```json
 {
@@ -94,11 +96,15 @@ Each layer anchors to a shot ID via `on` and a signed `offset`. Use `audio` for 
 
 ### Reproduce the cover
 
+At frame 94, the cup is falling and all ten tracks are active. The [poster project](demo/alibi-10.json) layers a replay and an animated focus frame over the five shots, adds titles and captions, and mixes a score, street ambience, percussion, foley and sweeps. The [simpler cut](demo/alibi.json) uses the same camera moves and timing.
+
 The fixture generator needs Cairo, pkg-config, a C compiler, Python 3, and FFmpeg. Qut itself uses the platform media engine for editing and export.
 
 ```sh
 bash demo/build-fixtures.sh
 cd demo
+qut plan alibi-10.json
+qut render alibi-10.json ten-track.mp4
 qut compile alibi.json
 qut preview alibi.json reach shot.mp4
 qut render alibi.json film.mp4
