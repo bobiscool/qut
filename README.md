@@ -1,12 +1,23 @@
 # Qut
 
-**A 978 KB headless video editing engine for AI agents. A Rust timeline compiler, a local preview studio, and 4K MP4 export in one macOS binary.**
+**AI-native video editing in a single executable.** Qut aims to replace CapCut and Adobe Premiere Pro for AI agents.
 
-![Qut compiles a JSON shot into a seven-second short. Four frames from The Alibi appear above the five-shot timeline and its audio waveform.](docs/qut.png)
+![Qut — Cut by intent. Two frames from The Alibi above the five-shot edit and its audio waveform.](docs/qut.png)
 
-Qut gives an agent a way to edit video with a few lines of JSON. A shot has a name, a source range, and a place in the cut. Shorten a shot and the captions, sound effects, and overlays anchored to later shots move with them. Preview one shot, compare two cuts in Studio, or render the whole film from the same project.
+> “Hold the reach a little longer. Let the crash land just before we see the cat’s face.”
 
-[Quick start](#quick-start) · [Rough cuts](#cut-long-pauses) · [Timeline format](#edit-by-shot) · [Benchmarks](docs/0.3.md) · [中文指南](README.zh-CN.md)
+In [The Alibi](demo/alibi.json), the agent changes one line, `{"reach":{"frames":48}}`. The paw now takes 12 frames longer to cross the table. The crash moves from frame 106 to 118, still two frames before the reaction. The caption follows the last shot. You can review both cuts before choosing one.
+
+[How it works](#how-it-works) · [Quick start](#quick-start) · [Cursor and Codex](#cursor-and-codex) · [Benchmarks](docs/0.3.md) · [GPLv3](#license) · [中文](README.zh-CN.md)
+
+## How it works
+
+1. **The agent directs.** Cursor, Codex or another caller inspects the footage and writes a JSON project. The model runs outside Qut. Each shot has a stable ID, a source range and a duration.
+2. **Rust compiles.** Qut validates paths and ranges, subtracts transition overlaps and resolves anchored layers to absolute frames. `compile` works without a media decoder. `plan` checks the source tracks and durations.
+3. **The media engine renders.** The selected backend reads the source, composites frames, mixes audio and encodes MP4 locally. A rough cut uses audio levels to find pauses. It does not transcribe speech.
+4. **A human reviews.** Studio renders drafts on file changes. `preview` isolates a shot with context, `patch` writes a new revision, and `render` exports the full timeline. All three use the same frame calculations.
+
+[Follow a shot from JSON to MP4](docs/architecture.md) · [Inspect the CLI contract](src/contract.txt)
 
 ## Quick start
 
