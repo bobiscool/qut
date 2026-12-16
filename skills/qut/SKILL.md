@@ -11,7 +11,7 @@ Respond in the user's language. Keep spoken language, caption language and Studi
 
 ## Find the engine
 
-Run `qut doctor` and `qut help`. If the command is missing, check the release binary in this checkout, `~/.local/bin/qut` or `qut.exe` next to the project. With a source checkout and Rust, build using `cargo build --release --locked`. Use the actual executable path for the rest of the task.
+Run `qut doctor` and `qut help`. If the command is missing, check the project directory and `~/.local/bin` for a downloaded executable. Use the [prebuilt Qut binaries](https://github.com/bobiscool/qut/releases/latest) for the host OS and architecture. Verify the SHA-256 checksum against the same release before running it. On macOS and Linux, give the file execute permission. Use the actual executable path for the rest of the task.
 
 Read `data.backend`. The default is `apple` on macOS, `mf` on Windows and `web` on Linux. Test native media before suggesting a browser. For Web, check for conflicts and the installation budget in `data.web`. If needed, `qut add web` expands the offline pack. Verify `qut doctor web`. Select it with `QUT_BACKEND=web` for the current job only. Respect explicit codec and engine choices.
 

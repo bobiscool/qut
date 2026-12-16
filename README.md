@@ -2,6 +2,12 @@
 
 **AI-native video editing in a single executable.** Qut aims to replace CapCut and Adobe Premiere Pro for AI agents.
 
+## Download Qut
+
+**[macOS · Apple Silicon](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-macos-arm64)  ·  [Windows · x64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut.exe)  ·  [Linux · x64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-linux-x64)  ·  [Linux · ARM64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-linux-arm64)**
+
+Choose one executable. No installer, archive, Rust or Node.js required. [Release notes](https://github.com/bobiscool/qut/releases/tag/v0.3.0) · [SHA-256 checksums](https://github.com/bobiscool/qut/releases/download/v0.3.0/SHA256SUMS) · [中文](README.zh-CN.md)
+
 ![Qut — Cut by intent. The cat and falling cup above ten synchronized tracks at frame 94.](docs/qut.png)
 
 [Open the ten-track edit](demo/alibi-10.json) · [Rebuild the poster](docs/0.3.md#ten-track-poster)
@@ -23,25 +29,20 @@ In [The Alibi](demo/alibi.json), the agent changes one line, `{"reach":{"frames"
 
 ## Quick start
 
-Run `qut` on macOS or Linux and `qut.exe` on Windows. The executable can run on its own. Keep the [license](LICENSE), [third-party notices](NOTICE.md) and checksums alongside it when preparing a distribution.
+[Download your executable](#download-qut) and open a terminal in the download folder. Check the file against [SHA256SUMS](https://github.com/bobiscool/qut/releases/download/v0.3.0/SHA256SUMS) before running it. These builds have no Apple Developer ID notarization or Windows publisher signature.
 
-To build from source, use stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
+**Windows x64** uses Media Foundation and GDI+. In PowerShell, run `.\qut.exe doctor`. Windows media components are required.
+
+**macOS or Linux** — Rename your download to `qut`, then run these commands in its folder.
 
 ```sh
-cargo build --release --locked
-export PATH="$PWD/target/release:$PATH"
-qut doctor
+chmod +x ./qut
+./qut doctor
 ```
 
-| Platform | Media engine | Setup |
-| --- | --- | --- |
-| macOS on Apple Silicon | AVFoundation, Core Graphics, Core Text, Core Animation | Ready after the build |
-| Windows x64 | Media Foundation for decoding and export, GDI+ for graphics | Windows media components required. Cross-built, native playback and export pending Windows testing |
-| Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
+macOS uses AVFoundation. Linux uses an existing Chrome or Edge installation. Run `./qut add web` once to unpack the bundled renderer offline, then `./qut doctor web`. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to the browser's absolute path if needed. On macOS and Windows, set `QUT_BACKEND=web` to opt into the same engine.
 
-On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac or Windows, set `QUT_BACKEND=web` to select the browser engine explicitly. For Web, run `qut add web` once, then `qut doctor web`. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
-
-The Windows x64 build measures **1,057,792 bytes**. The Mac build measures **977,600 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,869 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
+The examples below assume Qut is on your `PATH`. You can also replace `qut` with `./qut` or `.\qut.exe` in the directory containing the executable.
 
 ### Make a first cut
 
@@ -143,10 +144,21 @@ See [Cursor skills](https://cursor.com/docs/context/skills) and [Codex skills](h
 
 ## Development
 
+### Build from source
+
+For contributors, install stable Rust. macOS builds also require the Xcode command line tools and SDK. The repository includes the packed Web renderer.
+
+```sh
+cargo build --release --locked
+export PATH="$PWD/target/release:$PATH"
+```
+
+See [release builds and verification](docs/distribution.md) for the four targets and source bundle.
+
 [0.3 measurements and reproduction steps](docs/0.3.md) · [Earlier platform tests](docs/portable.md) · [Editing guide](skills/qut/references/editor.md) · [Third-party notices](web/THIRD_PARTY.md)
 
 ## License
 
 Copyright © 2026 Qut contributors. Qut's original code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The software comes without warranty.
 
-Third-party components retain their own terms. See [NOTICE.md](NOTICE.md) for dependencies and the outstanding source review for the bundled AAC encoder. These are unsigned development builds.
+Third-party components retain their own terms. See [NOTICE.md](NOTICE.md) and the [source bundle](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-0.3.0-source.tar.gz) for dependency versions and rebuild instructions.

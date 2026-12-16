@@ -2,6 +2,12 @@
 
 **为 AI 原生剪辑而生。** 我们的目标是让 AI Agent 用 Qut 取代剪映（CapCut）和 Adobe Premiere Pro，完成从素材选择、剪辑、修改到交付的全过程。
 
+## 下载 Qut
+
+**[macOS · Apple 芯片](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-macos-arm64)  ·  [Windows · x64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut.exe)  ·  [Linux · x64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-linux-x64)  ·  [Linux · ARM64](https://github.com/bobiscool/qut/releases/download/v0.3.0/qut-linux-arm64)**
+
+按平台下载一个可执行文件即可，无需解压、安装 Rust 或自行编译。[版本说明](https://github.com/bobiscool/qut/releases/tag/v0.3.0) · [SHA-256 校验和](https://github.com/bobiscool/qut/releases/download/v0.3.0/SHA256SUMS) · [English](README.md)
+
 ![Qut《The Alibi》十轨剪辑时间线，播放头停在杯子下落的第 94 帧](docs/qut.png)
 
 [查看十轨工程](demo/alibi-10.json) · [复现宣传图](docs/0.3.md#ten-track-poster)
@@ -19,32 +25,30 @@
 3. **本机媒体后端负责合成。** macOS 用 AVFoundation，Windows 用 Media Foundation 与 GDI+，Linux 通过已有浏览器使用 WebCodecs。按同一份计划解码、合成、混音和编码。
 4. **人审片、AI 改版。** Studio 热更新草稿，`preview` 只看片段，`patch` 另存改动，`render` 导出完整 MP4。原始素材保持不变。
 
-## 0.3 开发版
+## 0.3 版
 
 对口播或访谈素材，先用 `qut roughcut input.mp4` 只读分析，再用 `qut roughcut input.mp4 edit.json` 写新工程。默认每 20 毫秒测一次音频均方根电平，收紧低于 −38 dBFS 且至少持续 500 毫秒的停顿，声音两端各留 120 毫秒。用 `--db -38 --min-ms 500 --pad-ms 120` 调整。适用于带音轨、时长不超过 20 分钟的视频，最多 200 段。它只按音量判断，音乐和底噪也会影响结果。检查 `clips` 里的源起点 `start`、剪辑后起点 `at` 和长度 `frames`，再审听切点。
 
 
 - **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
-- **Windows x64** 默认使用 Media Foundation 读写音视频，由 GDI+ 合成画面。需要系统媒体组件。Windows 开发版已交叉构建，尚未在 Windows 实机验证渲染。
+- **Windows x64** 默认使用 Media Foundation 读写音视频，由 GDI+ 合成画面。需要系统媒体组件。原生导出已通过 [Windows CI](https://github.com/bobiscool/qut/actions/runs/49759632486)。
 - **Linux x64 / ARM64** 使用 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 和 Windows 可显式设置 `QUT_BACKEND=web`。各平台验证范围见[当前记录](docs/0.3.md)。
 - **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
 
 ## 快速开始
 
-直接运行单个可执行文件，或将它放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
+[下载对应的可执行文件](#下载-qut)，在下载目录打开终端。运行前可用 [SHA256SUMS](https://github.com/bobiscool/qut/releases/download/v0.3.0/SHA256SUMS) 核对文件。当前版本没有 Apple Developer ID 公证或 Windows 发行商签名。
+
+**Windows x64** 在 PowerShell 执行 `.\qut.exe doctor`。默认使用系统的 Media Foundation，需要 Windows 媒体组件。
+
+**macOS 或 Linux** 将下载的文件重命名为 `qut`，然后执行以下命令。
 
 ```sh
-cargo build --release --locked
-export PATH="$PWD/target/release:$PATH"
-qut doctor
+chmod +x ./qut
+./qut doctor
 ```
 
-如果 `data.backend` 为 `web`，AI 可读取 `data.web.installed` 和 `data.web.with_web_bytes` 决定是否安装。缺少扩展时执行第一行，再执行第二行确认浏览器能编码 H.264。仅支持随程序内置的扩展名，重复安装只保留一份。
-
-```sh
-qut add web
-qut doctor web
-```
+以下示例假设 `qut` 已在 `PATH` 中。也可以在程序所在目录把命令中的 `qut` 换为 `./qut` 或 `.\qut.exe`。Linux 首次使用需运行 `./qut add web` 离线展开内置扩展，再运行 `./qut doctor web` 检查已安装的 Chrome 或 Edge。
 
 `doctor web` 的 `avc` 和 `video_decoder` 应均为 true。浏览器可执行文件找不到时，将 `QUT_BROWSER` 设置为绝对路径。实际源片能否解码还需执行 `plan`。用 `qut remove web` 卸载。默认安装到 `~/.qut/addons/web.js`，Windows 使用 `%LOCALAPPDATA%\.qut\addons\web.js`。可指定 `QUT_HOME`。文件冲突时不覆盖，跨版本更新可先用旧程序卸载再安装。
 
@@ -129,8 +133,12 @@ qut studio demo/01-装睡.json demo/02-慢镜回放.json
 
 在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
 
-[0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。发行件还未签发 Developer ID 公证或 Windows 发行签名。公开分发前还要核对[第三方组件](web/THIRD_PARTY.md)。
+[0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。
+
+## 开发者构建
+
+参与开发时，使用稳定版 Rust 在仓库根目录执行 `cargo build --release --locked`。macOS 还需要 Xcode 命令行工具和 SDK。产物在 `target/release`。各平台自动构建和源码包见[发布文档](docs/distribution.md)。
 
 ## 许可证
 
-Qut 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），不附带担保。第三方组件保留各自协议。分发二进制前还需核对内嵌 AAC 模块的对应源码及告知义务，见 [NOTICE.md](NOTICE.md)。
+Qut 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），不附带担保。第三方组件保留各自协议。[发行页](https://github.com/bobiscool/qut/releases/tag/v0.3.0) 提供对应源码及许可文件，详见 [NOTICE.md](NOTICE.md)。

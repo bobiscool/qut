@@ -8,10 +8,10 @@ Qut's original source code is free software. You may redistribute and modify it 
 
 Third-party code keeps its own copyright notices and license terms. [Cargo.lock](Cargo.lock) and [web/package-lock.json](web/package-lock.json) identify dependency versions. The Rust dependency notices alongside the executable are copied from the locked packages.
 
-The executable embeds a compressed Web renderer, including [Mediabunny and its AAC encoder 1.62.0](https://github.com/Vanilagy/mediabunny/tree/v1.62.0), copyright Vanilagy and contributors. The JavaScript libraries are distributed under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). The extracted renderer includes the MPL text and source link. The AAC module incorporates [FFmpeg](https://ffmpeg.org/) code compiled to WebAssembly. See the [encoder build instructions](https://github.com/Vanilagy/mediabunny/tree/v1.62.0/packages/aac-encoder).
+The executable embeds [Mediabunny 1.62.0](https://github.com/Vanilagy/mediabunny/tree/v1.62.0) and [@mediabunny/aac-encoder 1.65.0](https://github.com/Vanilagy/mediabunny/tree/v1.65.0/packages/aac-encoder), copyright Vanilagy and contributors. The JavaScript libraries retain the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). The extracted renderer includes the MPL text and source links.
 
-The Windows GNU cross-build also links MinGW-w64 runtime components, LLVM compiler-rt and libunwind. Include the applicable runtime notices and sources when distributing that build.
+The AAC module includes unmodified FFmpeg libavcodec and libavutil, copyright the FFmpeg contributors, licensed under LGPL-2.1-or-later. See [the exact FFmpeg source](https://github.com/FFmpeg/FFmpeg/tree/60a2818f76dcd1fee3155b1791304af104a0fc1b) and [encoder build record](https://github.com/Vanilagy/mediabunny/blob/v1.65.0/packages/aac-encoder/README.md#provenance). Linux executables use [musl](docs/musl-COPYRIGHT). The Windows release uses the MSVC target. Local MinGW cross-builds are separate development artifacts.
 
-## Distribution status
+## Source and notices
 
-This is a local development build. Before distributing binaries, provide matching [Corresponding Source under GPLv3 section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6), including build scripts, and review the source and notice requirements of the embedded dependencies. The exact FFmpeg revision and build configuration behind the bundled AAC module still need verification. The upstream links alone do not supply all corresponding source.
+[Qut v0.3.0](https://github.com/bobiscool/qut/releases/tag/v0.3.0) provides the corresponding source archive, GPL text, dependency notices and SHA-256 checksums alongside the executables. See [distribution instructions](docs/distribution.md) for the dependency sources and how to rebuild with a modified library.
