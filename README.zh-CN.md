@@ -1,8 +1,21 @@
 # Qut
 
-[English](README.md) · [0.3 验收记录](docs/0.3.md)
+**为 AI 原生剪辑而生。** 我们的目标是让 AI Agent 用 Qut 取代剪映（CapCut）和 Adobe Premiere Pro，完成从素材选择、剪辑、修改到交付的全过程。
 
-Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转场和音轨在时间线上的帧位。人可以在 Studio 里看轨道、逐帧审片、比较改动。所有操作都在本机完成，推理由调用它的 AI 负责。
+![Qut 原创封面和《The Alibi》的五镜头时间线](docs/qut.png)
+
+[English](README.md) · [技术原理](docs/architecture.md) · [0.3 验收记录](docs/0.3.md) · [GPLv3](LICENSE)
+
+## 从一句话到一条成片
+
+“猫伸爪子时再慢一点，杯子碎裂的声音还是比反应镜头早两帧。”
+
+在[示例工程](demo/alibi.json)里，AI 只需提交 `{"reach":{"frames":48}}`。伸爪子的镜头从 36 帧变成 48 帧，碎裂声从第 106 帧移到第 118 帧，依然比第 120 帧的反应镜头早两帧。末尾的字幕也跟着镜头移动。
+
+1. **AI 决定剪什么。** Cursor、Codex 等调用方看素材、听声音、写 JSON。Qut 不内置大模型。
+2. **Rust 计算时间线。** 以工程帧为单位，扣除转场重叠，根据镜头 ID 和偏移量定位音效、字幕、贴图和画中画。
+3. **本机媒体后端负责合成。** macOS 用 AVFoundation，Windows 用 Media Foundation 与 GDI+，Linux 通过已有浏览器使用 WebCodecs。按同一份计划解码、合成、混音和编码。
+4. **人审片、AI 改版。** Studio 热更新草稿，`preview` 只看片段，`patch` 另存改动，`render` 导出完整 MP4。原始素材保持不变。
 
 ## 0.3 开发版
 
