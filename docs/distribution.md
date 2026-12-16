@@ -4,7 +4,7 @@ End users can [download one executable](../README.md#download-qut). This page is
 
 ## Release process
 
-The [release workflow](../.github/workflows/release.yml) runs on changes to `.github/release.txt` on `main`. The file contains the Cargo version with a leading `v`. For a new version update the manifests, platform staging directory when the minor version changes, README links and [release notes](release.md) together. Verify the dependency versions and hashes in [the packager](../tools/release.py). Push the marker only when ready to publish. A manual run from `main` can retry a failed build before a release exists.
+The [release workflow](../.github/workflows/release.yml) runs on changes to `.github/release.txt` on `main`. The file contains the exact Cargo version. The publish job prefixes it with `v` for the Git tag. A new run replaces an unfinished run. For a new version update the manifests, platform staging directory when the minor version changes, README links and [release notes](release.md) together. Verify the dependency versions and hashes in [the packager](../tools/release.py). Push the marker only when ready to publish. A manual run from `main` can retry a failed build before a release exists.
 
 The four runners test their own binaries, including native rendering on Windows and macOS. Linux packages target musl on x86-64 and AArch64. The 1.5 MB executable budget and 4 MB total budget include the embedded Web package. Unpacked Web code is counted again in the total. Browser and operating system components are excluded.
 

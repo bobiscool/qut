@@ -11,7 +11,7 @@ import tomllib
 root = Path(__file__).resolve().parents[1]
 version = tomllib.loads((root / "Cargo.toml").read_text())["package"]["version"]
 tag = (root / ".github/release.txt").read_text().strip()
-if tag != "v" + version:
+if tag != version:
     raise SystemExit("Release tag does not match Cargo.toml")
 artifacts = root / "dist" / ".".join(version.split(".")[:2])
 output = root / "dist/publish"

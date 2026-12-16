@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: qut-release
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -18,7 +18,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {os: macos-15, platform: macos-arm64, target: aarch64-apple-darwin, exe: qut}
+          - {os: macos-latest, platform: macos-arm64, target: aarch64-apple-darwin, exe: qut}
           - {os: windows-2025, platform: win-x64, target: x86_64-pc-windows-msvc, exe: qut.exe}
           - {os: ubuntu-24.04, platform: linux-x86_64, target: x86_64-unknown-linux-musl, exe: qut}
           - {os: ubuntu-24.04-arm, platform: linux-aarch64, target: aarch64-unknown-linux-musl, exe: qut}
@@ -84,7 +84,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(cat .github/release.txt)
+          tag="v$(cat .github/release.txt)"
           gh release create "$tag" dist/publish/* --target "$GITHUB_SHA" --latest \
             --title "Qut $tag" --notes-file docs/release.md
           gh release download "$tag" -D "$RUNNER_TEMP/check-release"
