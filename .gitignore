@@ -2,6 +2,7 @@
 /dist/
 /qa/
 /local/
+/prompts/
 /demo/*.mp4
 /demo/*.wav
 /demo/review*/
