@@ -126,3 +126,7 @@ qut studio demo/01-装睡.json demo/02-慢镜回放.json
 在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
 
 [0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。发行件还未签发 Developer ID 公证或 Windows 发行签名。公开分发前还要核对[第三方组件](web/THIRD_PARTY.md)。
+
+## 许可证
+
+Qut 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），不附带担保。第三方组件保留各自协议。分发二进制前还需核对内嵌 AAC 模块的对应源码及告知义务，见 [NOTICE.md](NOTICE.md)。
