@@ -14,9 +14,9 @@
 
 1. 执行 `qut --version`、`qut doctor` 和 `qut help`。无参数 `qut` 会列出命令。若 PATH 缺少 qut，查找本机已经安装的程序或当前项目的 release 构建。没有可用引擎时说明缺项。不要声称已渲染。
 2. 一般命令成功返回 JSON 的 `ok=true` 和 `data`。同时核对退出码、结果和产物。失败读 `error`，定位具体镜头、素材和字段，保留最近一个可用版本。Studio 是持续运行的本地服务，首次输出 URL。
-3. macOS 默认使用 Apple 后端，Windows 和 Linux 默认使用 Web。按需查看 `data.web.installed`、`conflict`、`browser`、`with_web_bytes` 和 `data.limit_exclusive`。Web 未安装、没有冲突、安装后低于预算且用户允许使用本机扩展时，执行 `qut add web` 离线展开内置包。重复调用无需重复安装。遇到冲突保留原文件。仅在用户需要卸载时运行 `qut remove web`。
+3. macOS 默认使用 Apple（`apple`），Windows 默认使用 Media Foundation（`mf`），Linux 默认使用 Web（`web`）。按需查看 `data.web.installed`、`conflict`、`browser`、`with_web_bytes` 和 `data.limit_exclusive`。Web 未安装、没有冲突、安装后低于预算且用户允许使用本机扩展时，执行 `qut add web` 离线展开内置包。重复调用无需重复安装。遇到冲突保留原文件。仅在用户需要卸载时运行 `qut remove web`。
 4. `qut doctor web` 检查浏览器的试验配置。检查 `video_decoder` 和对应的 `avc` 或 `hevc`。找不到浏览器时可用 `QUT_BROWSER` 指向机器上已有 Chrome 或 Edge 的可执行文件。可用 `QUT_HOME` 隔离扩展目录。不要为了轻量剪辑静默下载完整浏览器或 FFmpeg。
-5. 当 Mac 默认后端读不了特定源片时，可以按上述流程尝试 Web。将 `QUT_BACKEND=web` 作为当前任务的进程环境变量，在 Windows PowerShell 中可用 `$env:QUT_BACKEND = "web"`。不要无意间把一次尝试设为所有未来任务的默认值。
+5. 当 Mac 或 Windows 默认后端读不了特定源片时，可以按上述流程尝试 Web。将 `QUT_BACKEND=web` 作为当前任务的进程环境变量，在 Windows PowerShell 中可用 `$env:QUT_BACKEND = "web"`。不要无意间把一次尝试设为所有未来任务的默认值。
 
 ## 先看和听，再构思剪辑
 
@@ -48,7 +48,7 @@
 | `from`、`to` | 起止构图均为 [缩放, 水平焦点, 垂直焦点]。缩放 1 到 16，焦点 0 到 1。默认起点 [1, 0.5, 0.5]，终点默认沿用起点 |
 | `mirror`、`gain` | 水平镜像，原声音量 0 到 1，0 表示静音 |
 
-播放速度为 `take / frames`，范围为 0.125 至 8。取 30 帧播放 60 帧为半速。横纵比不同时主画面自动覆盖画布，zoom 等于 1 也可能裁边。定格、慢放和焦点移动要为动作服务。Web 变速会改变音高，涉及人声时要检查，必要时分离原声。
+播放速度为 `take / frames`，范围为 0.125 至 8。取 30 帧播放 60 帧为半速。横纵比不同时主画面自动覆盖画布，zoom 等于 1 也可能裁边。定格、慢放和焦点移动要为动作服务。Media Foundation 和 Web 变速会改变音高，涉及人声时要检查，必要时分离原声。
 
 ### 图层 layers
 

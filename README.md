@@ -1,16 +1,29 @@
 # Qut
 
-**A 978 KB headless video editing engine for AI agents. A Rust timeline compiler, a local preview studio, and 4K MP4 export in one macOS binary.**
+**AI-native video editing in a single executable.** Qut aims to replace CapCut and Adobe Premiere Pro for AI agents.
 
-![Qut compiles a JSON shot into a seven-second short. Four frames from The Alibi appear above the five-shot timeline and its audio waveform.](docs/qut.png)
+![Qut — Cut by intent. Two frames from The Alibi above the five-shot edit and its audio waveform.](docs/qut.png)
 
-Qut gives an agent a way to edit video with a few lines of JSON. A shot has a name, a source range, and a place in the cut. Shorten a shot and the captions, sound effects, and overlays anchored to later shots move with them. Preview one shot, compare two cuts in Studio, or render the whole film from the same project.
+> “Hold the reach a little longer. Let the crash land just before we see the cat’s face.”
 
-[Quick start](#quick-start) · [Rough cuts](#cut-long-pauses) · [Timeline format](#edit-by-shot) · [Benchmarks](docs/0.3.md) · [中文指南](README.zh-CN.md)
+In [The Alibi](demo/alibi.json), the agent changes one line, `{"reach":{"frames":48}}`. The paw now takes 12 frames longer to cross the table. The crash moves from frame 106 to 118, still two frames before the reaction. The caption follows the last shot. You can review both cuts before choosing one.
+
+[How it works](#how-it-works) · [Quick start](#quick-start) · [Cursor and Codex](#cursor-and-codex) · [Benchmarks](docs/0.3.md) · [GPLv3](#license) · [中文](README.zh-CN.md)
+
+## How it works
+
+1. **The agent directs.** Cursor, Codex or another caller inspects the footage and writes a JSON project. The model runs outside Qut. Each shot has a stable ID, a source range and a duration.
+2. **Rust compiles.** Qut validates paths and ranges, subtracts transition overlaps and resolves anchored layers to absolute frames. `compile` works without a media decoder. `plan` checks the source tracks and durations.
+3. **The media engine renders.** The selected backend reads the source, composites frames, mixes audio and encodes MP4 locally. A rough cut uses audio levels to find pauses. It does not transcribe speech.
+4. **A human reviews.** Studio renders drafts on file changes. `preview` isolates a shot with context, `patch` writes a new revision, and `render` exports the full timeline. All three use the same frame calculations.
+
+[Follow a shot from JSON to MP4](docs/architecture.md) · [Inspect the CLI contract](src/contract.txt)
 
 ## Quick start
 
-Build with stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
+Run `qut` on macOS or Linux and `qut.exe` on Windows. The executable can run on its own. Keep the [license](LICENSE), [third-party notices](NOTICE.md) and checksums alongside it when preparing a distribution.
+
+To build from source, use stable Rust. On macOS, install the Xcode command line tools and SDK. The repository includes the packed Web extension, so a normal build needs no Node.js setup.
 
 ```sh
 cargo build --release --locked
@@ -21,11 +34,12 @@ qut doctor
 | Platform | Media engine | Setup |
 | --- | --- | --- |
 | macOS on Apple Silicon | AVFoundation, Core Graphics, Core Text, Core Animation | Ready after the build |
-| Windows x64, Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
+| Windows x64 | Media Foundation for decoding and export, GDI+ for graphics | Windows media components required. Cross-built, native playback and export pending Windows testing |
+| Linux x64 or ARM64 | WebCodecs and Canvas in an existing Chrome or Edge | Run `qut add web` and `qut doctor web` |
 
-On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac, set `QUT_BACKEND=web` to try the browser engine. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
+On Windows, run `.\target\release\qut.exe` or add the release directory to `PATH`. On Mac or Windows, set `QUT_BACKEND=web` to select the browser engine explicitly. For Web, run `qut add web` once, then `qut doctor web`. Check that `avc` and `video_decoder` are true. Set `QUT_BROWSER` to an absolute browser path if detection fails.
 
-The Mac build measures **977,552 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,821 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
+The Windows x64 build measures **1,057,792 bytes**. The Mac build measures **977,600 bytes** with the offline extension archive inside. Installing the optional extension brings the total to **2,554,869 bytes**. These are disk sizes on [one tested system](docs/0.3.md). They exclude the OS, existing browser, fonts, media, caches, and working memory. Qut runs locally. The calling agent supplies the model.
 
 ### Make a first cut
 
@@ -40,6 +54,8 @@ qut studio cut.json
 ```
 
 Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a read-only server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
+
+Studio and offline review support English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German and Portuguese. The language picker overrides browser preferences. Unmatched languages fall back to English. Add `?lang=en` to a Studio or review URL to open it in English. The UI language is independent of captions and project names.
 
 ## Cut long pauses
 
@@ -109,12 +125,22 @@ Run `qut` for the command list and `qut help` for the schema. Commands write JSO
 
 Codec availability depends on the machine and the source. Apply the `render_env` returned by the project check to subsequent commands. Studio previews cap the long edge at 1280 pixels. Use `render` or `review` for full resolution.
 
-To use Qut from Codex, put the binary on `PATH` and copy [skills/qut](skills/qut/) into `~/.codex/skills/`. Keep its references directory alongside `SKILL.md`. Then try this prompt.
+## Cursor and Codex
 
-> $qut Tighten long pauses in interview.mp4. Leave a little air around each sentence. Open both versions in Studio so I can compare them.
+One [Agent Skill](skills/qut/SKILL.md) covers both editors. Put the executable on `PATH` and copy the whole `skills/qut` directory to `~/.agents/skills/qut`. For a project-only installation, copy it to `.agents/skills/qut` inside that project. Preserve `references/` and `agents/`. The skill works in the language of your request.
+
+**Cursor** — Select `/qut` and try “Cut this interview to 30 seconds and show me the two longest pauses before trimming.”
+
+**Codex** — Try “$qut Make a vertical cut of this clip. Keep the subject in frame, preserve the original audio, and open Studio.”
+
+See [Cursor skills](https://cursor.com/docs/context/skills) and [Codex skills](https://developers.openai.com/codex/skills/) for discovery settings.
 
 ## Development
 
 [0.3 measurements and reproduction steps](docs/0.3.md) · [Earlier platform tests](docs/portable.md) · [Editing guide](skills/qut/references/editor.md) · [Third-party notices](web/THIRD_PARTY.md)
 
-This is a development build. The Web extension includes a WebAssembly AAC encoder. Public distribution still needs a licensing review and platform signing.
+## License
+
+Copyright © 2026 Qut contributors. Qut's original code is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). The software comes without warranty.
+
+Third-party components retain their own terms. See [NOTICE.md](NOTICE.md) for dependencies and the outstanding source review for the bundled AAC encoder. These are unsigned development builds.

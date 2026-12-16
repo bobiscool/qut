@@ -1,8 +1,21 @@
 # Qut
 
-[English](README.md) · [0.3 验收记录](docs/0.3.md)
+**为 AI 原生剪辑而生。** 我们的目标是让 AI Agent 用 Qut 取代剪映（CapCut）和 Adobe Premiere Pro，完成从素材选择、剪辑、修改到交付的全过程。
 
-Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转场和音轨在时间线上的帧位。人可以在 Studio 里看轨道、逐帧审片、比较改动。所有操作都在本机完成，推理由调用它的 AI 负责。
+![Qut 原创封面和《The Alibi》的五镜头时间线](docs/qut.png)
+
+[English](README.md) · [技术原理](docs/architecture.md) · [0.3 验收记录](docs/0.3.md) · [GPLv3](LICENSE)
+
+## 从一句话到一条成片
+
+“猫伸爪子时再慢一点，杯子碎裂的声音还是比反应镜头早两帧。”
+
+在[示例工程](demo/alibi.json)里，AI 只需提交 `{"reach":{"frames":48}}`。伸爪子的镜头从 36 帧变成 48 帧，碎裂声从第 106 帧移到第 118 帧，依然比第 120 帧的反应镜头早两帧。末尾的字幕也跟着镜头移动。
+
+1. **AI 决定剪什么。** Cursor、Codex 等调用方看素材、听声音、写 JSON。Qut 不内置大模型。
+2. **Rust 计算时间线。** 以工程帧为单位，扣除转场重叠，根据镜头 ID 和偏移量定位音效、字幕、贴图和画中画。
+3. **本机媒体后端负责合成。** macOS 用 AVFoundation，Windows 用 Media Foundation 与 GDI+，Linux 通过已有浏览器使用 WebCodecs。按同一份计划解码、合成、混音和编码。
+4. **人审片、AI 改版。** Studio 热更新草稿，`preview` 只看片段，`patch` 另存改动，`render` 导出完整 MP4。原始素材保持不变。
 
 ## 0.3 开发版
 
@@ -10,12 +23,13 @@ Qut 是给 AI 调用的本地剪辑器。AI 写 JSON，Rust 计算镜头、转�
 
 
 - **macOS Apple Silicon** 默认用 [AVFoundation](https://developer.apple.com/documentation/avfoundation/composite-assets) 处理音视频，用 Core Graphics、Core Text 和 Core Animation 叠图与排字，无需 iMovie 和 FFmpeg 命令行。
-- **Windows x64、Linux x64 / ARM64** 使用同一套 Rust 工程命令。编译工程可独立运行，剪辑预览和导出需 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 也可通过 `QUT_BACKEND=web` 切换。各平台实测范围见[验收记录](docs/portable.md)。
+- **Windows x64** 默认使用 Media Foundation 读写音视频，由 GDI+ 合成画面。需要系统媒体组件。Windows 开发版已交叉构建，尚未在 Windows 实机验证渲染。
+- **Linux x64 / ARM64** 使用 `web` 扩展及本机已有的 Chrome 或 Edge。Mac 和 Windows 可显式设置 `QUT_BACKEND=web`。各平台验证范围见[当前记录](docs/0.3.md)。
 - **体积上限**按每台机器的程序文件和展开后的全部扩展合计计算，严格小于 4,000,000 字节。压缩的离线扩展包已计入程序。另计已有操作系统、浏览器、字体、用户工程、缓存及临时文件。若机器缺少浏览器，Qut 会提示缺项，不会下载浏览器。内存消耗另计。
 
 ## 快速开始
 
-解压对应平台的程序，放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
+直接运行单个可执行文件，或将它放入 PATH。Windows 在当前目录可用 `.\qut.exe`。从源码构建使用稳定版 Rust，Mac 还需 Xcode 命令行工具和 macOS SDK。仓库带有编译好的扩展，普通构建无需 Node.js。
 
 ```sh
 cargo build --release --locked
@@ -37,6 +51,8 @@ qut init source.mp4 edit.json
 qut studio edit.json
 ```
 
+Studio 和离线审片页支持英语、简体中文、繁体中文、日语、韩语、西班牙语、法语、德语、葡萄牙语。默认跟随浏览器，未匹配时使用英语。右上角可以切换，也可在链接后加 `?lang=en` 指定英语。切换界面语言不会翻译项目名或字幕。
+
 Studio 自动打开默认浏览器，只监听 127.0.0.1。用 `--no-open` 可以只打印地址。AI 修改工程或已引用素材后，预览自动更新。编译失败会保留上一次成功画面并显示错误。空格播放暂停，左右逐帧，上下跳至相邻镜头。按 Ctrl-C 退出服务。预览缓存位于系统临时目录，新版替换旧版，退出时最后一版可能保留到系统清理。
 
 在另一个终端里执行以下操作。命令以 JSON 返回结果，失败退出码非零，输出文件必须是新路径。
@@ -54,11 +70,11 @@ qut review review-folder edit.json
 
 `compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
-## 用 Codex Skill 剪一条短片
+## 用 Cursor 和 Codex 剪片
 
-先让当前终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 Codex 用户技能目录，默认位置为 `~/.codex/skills/qut`。如果设置了 `CODEX_HOME`，则放在它下面的 `skills/qut`。Skill 只包含剪辑指引和界面信息，复用本机的 Qut。
+让终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 `~/.agents/skills/qut`，两个编辑器共用一份。如需仅在当前项目生效，放到项目下的 `.agents/skills/qut`。保留 `references/` 和 `agents/` 子目录。
 
-在 Codex 中输入 `$qut`，说明要使用的素材、目标时长、画幅和想要的效果。可从新素材开始、改已有工程、诊断编码问题或打开 Studio。保持 `references` 子目录与 `SKILL.md` 一起安装。
+在 Cursor 中选择 `/qut`，在 Codex 中输入 `$qut`，然后描述素材、时长、画幅和效果。例如“把这段采访剪成 30 秒的竖版，保留原声，给我看两种不同节奏的版本”。Skill 跟随用户的交流语言，字幕语言单独指定。
 
 ## 编码与导出
 
@@ -110,3 +126,7 @@ qut studio demo/01-装睡.json demo/02-慢镜回放.json
 在另一终端可试 `qut patch demo/01-装睡.json demo/faster.patch.json demo/03.json`，把对视缩短半秒。用 `qut review out demo/01-装睡.json demo/03.json` 比较结果。
 
 [0.2 验收记录](docs/portable.md) 包括体积、测试边界与复现方法。[0.1 历史报告](docs/verification.md) 和[功能取舍](docs/scope.md) 记录早期范围。发行件还未签发 Developer ID 公证或 Windows 发行签名。公开分发前还要核对[第三方组件](web/THIRD_PARTY.md)。
+
+## 许可证
+
+Qut 自有代码采用 [GNU GPL 第 3 版](LICENSE)（`GPL-3.0-only`），不附带担保。第三方组件保留各自协议。分发二进制前还需核对内嵌 AAC 模块的对应源码及告知义务，见 [NOTICE.md](NOTICE.md)。
