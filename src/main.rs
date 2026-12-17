@@ -1,3 +1,4 @@
+mod distill;
 mod engine;
 #[cfg(windows)]
 mod mf;
@@ -377,7 +378,7 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"validation":"structure_and_paths_only","plan":p}))
         }
         [] => Ok(
-            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open] [--notes]","notes PROJECT [resolve ID MESSAGE | reopen ID]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open] [--notes]","techniques [find KEYWORD | save PROJECT ID | from LIBRARY [KEYWORD]]","distill PROJECT [--checks]","notes PROJECT [resolve ID MESSAGE | reopen ID]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a] if a == "--version" => {
@@ -467,6 +468,9 @@ fn run(args: &[String]) -> Res<Value> {
             )?;
             Ok(json!({"project":out,"frames":v["frames"]}))
         }
+        [a, args @ ..] if a == "techniques" => distill::techniques(args),
+        [a, s] if a == "distill" => distill::run(&at(s), false),
+        [a, s, flag] if a == "distill" && flag == "--checks" => distill::run(&at(s), true),
         [a, s, args @ ..] if a == "notes" => studio::notes::command(&at(s), args),
         [a, files @ ..] if a == "studio" => studio::start(files),
         [a, d, files @ ..] if a == "review" && !files.is_empty() => {

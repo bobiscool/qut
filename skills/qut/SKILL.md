@@ -1,6 +1,6 @@
 ---
 name: qut
-description: Edit or review local footage with Qut, including pause removal, vertical reframing, shot-level revisions, captions, sound design and MP4 export. Use for requests to cut video or work on a Qut timeline. 剪辑本地视频、收紧停顿、修改镜头或导出成片。
+description: Edit or review local footage with Qut, including pause removal, vertical reframing, shot-level revisions, captions, sound design and MP4 export. Use for requests to cut video or work on a Qut timeline. 剪辑本地视频、收紧停顿、修改镜头、导出成片，或从剪辑对话和审片反馈蒸馏可复用的检查方法。
 ---
 
 # Qut
@@ -14,6 +14,10 @@ Respond in the user's language. Keep spoken language, caption language and Studi
 Run `qut doctor` and `qut help`. If the command is missing, check the project directory and `~/.local/bin` for a downloaded executable. Use the [prebuilt Qut binaries](https://github.com/bobiscool/qut/releases/latest) for the host OS and architecture. Verify the SHA-256 checksum against the same release before running it. On macOS and Linux, give the file execute permission. Use the actual executable path for the rest of the task.
 
 Read `data.backend`. The default is `apple` on macOS, `mf` on Windows and `web` on Linux. Test native media before suggesting a browser. For Web, check for conflicts and the installation budget in `data.web`. If needed, `qut add web` expands the offline pack. Verify `qut doctor web`. Select it with `QUT_BACKEND=web` for the current job only. Respect explicit codec and engine choices.
+
+## Learn from review
+
+When asked to distill an editing conversation, reuse lessons or infer review criteria, follow [the distillation workflow](references/distill.md). Include earlier decisions and later corrections as well as frame notes. Use `qut distill edit.json` for current context. For revisions, consult an existing project decision file. For a new film, use only applicable checks after reviewing `qut distill edit.json --checks` for privacy. When an editor describes a reusable method, capture the concrete steps and a playback test as a `technique`. If they request reuse across projects, save the selected technique with `qut techniques save edit.json ID`. For later edits, search `qut techniques find KEYWORD` in the user’s language before planning the relevant sequence. If a separate craft collection is provided, also search `qut techniques from LIBRARY KEYWORD`. Match by intent, then test on a short preview. Keep preferences and unverified hypotheses local to their original project. Do not automatically copy raw chats.
 
 ## Make the cut
 

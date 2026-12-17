@@ -12,7 +12,7 @@
 
 [查看十轨工程](demo/alibi-10.json) · [复现宣传图](docs/0.3.md#ten-track-poster)
 
-[English](README.md) · [技术原理](docs/architecture.md) · [0.3 验收记录](docs/0.3.md) · [GPLv3](LICENSE)
+[English](README.md) · [点评、蒸馏和技巧库](#从点评到可复用的剪辑技巧) · [技术原理](docs/architecture.md) · [0.3 验收记录](docs/0.3.md) · [GPLv3](LICENSE)
 
 ## 从一句话到一条成片
 
@@ -76,6 +76,105 @@ qut review review-folder edit.json
 
 `compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
+## 从点评到可复用的剪辑技巧
+
+审片时可以直接指着画面说“这里跑得不对”。AI 可以回到这一帧，核对动作和声音，修改后留下说明。你在讨论中教给 AI 的剪法，也可以单独存在本机，供下一部片子查用。
+
+> 先运行 `qut help`，确认包含 `--notes`、`notes`、`distill` 和 `techniques`。如果下载的版本缺少命令，请按[开发者构建](#开发者构建)编译当前源码，使用 `./target/release/qut`。同时更新 [Qut 的 AI 剪辑指引](skills/qut/)，让助手知道什么时候读点评和查技巧。
+
+### 1. 在 Studio 指出问题
+
+```sh
+qut studio edit.json --notes
+```
+
+默认预览只读。加上 `--notes` 后，画面和时间轴都能留点评。加上 `--no-open` 可让助手拿到本机链接，在侧边栏打开。
+
+| 想做什么 | 操作 |
+| --- | --- |
+| 指出某只手或某个人 | 点画面，播放器暂停并记录当前帧和点位。黑边不计入坐标 |
+| 标记节奏、对白或整帧 | 点时间轴上的「点评」轨，或按 **M** 锁定当前帧 |
+| 写下意见 | **Enter** 保存，**Shift + Enter** 换行。输入法选字期间不会提交 |
+| 回看 | 点标记回到原帧。相邻点评可能合并显示，连续点击轮换，也可展开列表逐条选 |
+| 看修改进度 | ✓ 表示这条已处理。点开看说明。相邻点评中只有部分完成时，仍能查看未完成项 |
+
+点评写入工程旁的 `edit.json.qut-notes.jsonl`，保留编号、预览版本、帧率、原帧号、镜头 ID、镜头内偏移、文字和可选点位。点位以画面左上为原点，包含比例及预览像素。换版后，时间轴标记仍保留原帧号。
+
+### 2. 让 AI 复查并打勾
+
+可以对正在剪片的助手说“读一下未解决的点评，逐条复查，改好的打勾，找不到对应画面的先留着”。提交点评只写本机文件，不会自动唤醒已结束的对话。
+
+```sh
+qut notes edit.json
+qut notes edit.json resolve NOTE_ID "已换成侧面全景，逐帧确认脚落地后没有滑动"
+qut notes edit.json reopen NOTE_ID
+```
+
+第一条返回 `data` 数组。将 `NOTE_ID` 换成相应的 `id`。第二条用于复查通过后，第三条只在需要重开时使用。Studio 自动刷新状态，原点评保留。两条点评即使在同一帧，也能分别处理。
+
+### 3. 从整段剪辑对话蒸馏经验
+
+> 帮我复盘这次从第一版到定稿的对话。保留改口、被否掉的方案和原因。把我讲过的具体剪法整理成技巧，把能复用的验收问题单列。定位不准的先别打勾。
+
+助手阅读你提供的上下文，按[决策文件格式](skills/qut/references/distill.md)整理成 `edit.json.qut-decisions.json`。Qut 将这些记录与时间线和点评对照。它不会自行读取聊天数据库、训练模型或改动成片。
+
+| 类型 | 作用 | 示例 |
+| --- | --- | --- |
+| `project` | 本片决定 | 这次保留开头的长镜头 |
+| `technique` | 用户描述的具体剪法 | 一个转身穿过多个地点 |
+| `check` | 下次可复用的验收问题 | 换景前后，肩线和旋转方向是否连续 |
+| `candidate` | 待核实的意见或假设 | 描述的是脚，标到的画面却只有脸 |
+
+```sh
+qut distill edit.json
+qut distill edit.json --checks
+```
+
+第一条在没有决策文件时也能用。看 `data.review.open` 获取未解决数量。每条点评的 `current` 按镜头 ID 和镜头内偏移定位，给出当前帧、区间、速度、片段音量及并行声音层。镜头被删、偏移越界或帧率不同时返回 `null`。同一位置也可能已换素材，仍需看画面、听声音。改口时用 `supersedes` 指向旧决定，旧编号会进入 `retired`，原始依据留在文件中。
+
+第二条只返回 `data.checks` 和格式版本。每项包含适用条件、操作与验收方法。比如遇到“跑步不对”，可以分别检查步频、脚和地面的相对位移、落脚与鼓点。即使倍速很高，人物仍可能在原地踏步。
+
+### 4. 把用户教过的剪法留到下一部片子
+
+用户只要讲清做法，不必知道术语。比如“转身做到一半就换地方，下个地点接着转，别从头再来”。助手可以整理成下面这份最小决策文件。已有文件时追加条目，保留之前的决定。
+
+```json
+{
+  "version": 1,
+  "decisions": [{
+    "id": "turn-example",
+    "scope": "technique",
+    "name": "转身换景",
+    "tags": ["回头", "动作匹配"],
+    "evidence": "用户要求跨地点接完同一次转身。",
+    "when": "想让一次转身穿过几个地点时",
+    "action": "按起转、侧脸、回望取段，对齐眼线和肩线，在动作中硬切。",
+    "verify": "静音逐帧看，转动方向一致，动作没有重启。"
+  }]
+}
+```
+
+```sh
+qut techniques save edit.json turn-example
+qut techniques find 转身
+qut techniques
+```
+
+保存后可在其他目录搜索，原影片不用打开。搜索会匹配编号、名称、标签、适用条件、操作和验收方法。重复保存相同内容不会新增副本。同编号内容不同时会报错，换新编号即可保留两种做法。下次可以直接说“用上次那个转身换景，先查我的技巧库，试剪这一段”。
+
+技巧库默认在 macOS 和 Linux 的 `~/.qut/techniques/`，Windows 在 `%LOCALAPPDATA%\.qut\techniques`。设置 `QUT_HOME` 后改用其下的 `techniques` 目录。只保存明确选中的技巧，省去原话依据、点评编号和项目路径字段。**自由文本仍可能含隐私**，保存和分享前请检查。新项目的要求优先，旧项目的角色、时长、预算和发布授权不会随技巧继承。
+
+### 5. 从独立的 Qut Craft 仓库查方法
+
+导演调度、摄影、剪辑和声音方法可以放在单独的 `qut-craft` 仓库。假设两个仓库在同一父目录，从 Qut 根目录执行以下命令。
+
+```sh
+qut techniques from ../qut-craft
+qut techniques from ../qut-craft 转身
+```
+
+每个 `techniques/tech-ID.json` 包含 `id`、`name`、`tags`、`when`、`action` 和 `verify`。查询只读，不会把个人技巧同步到独立仓库，也不会把仓库里的方法自动装入个人库。选中办法后先看素材是否合适，再做局部预览。
+
 ## 用 Cursor 和 Codex 剪片
 
 让终端能执行 `qut doctor`。把仓库中的 [skills/qut](skills/qut/) 整个目录复制到 `~/.agents/skills/qut`，两个编辑器共用一份。如需仅在当前项目生效，放到项目下的 `.agents/skills/qut`。保留 `references/` 和 `agents/` 子目录。
@@ -116,8 +215,6 @@ qut render edit.json final-hevc.mp4 --codec hevc
 - 图层的 `on` 指向主镜头 ID，`offset` 可为负。每层选一种素材，`audio` 引用音频或视频的音轨，`video` 是静音画中画，`image` 保留图像透明度，`text` 可用换行符。文字和图片在所有视频上方。叠加音频请预留混音余量。
 - 视觉层的 `rect` 和可选 `end_rect` 均为左上角归一化的 [x, y, 宽, 高]。位移动画在两端之间插值，`fade` 是入场和出场各自的帧数。文字使用系统字体，颜色填 RRGGBB 或 RRGGBBAA。字太大时按框缩小，换行由作者决定。
 - 用 `qut patch edit.json change.json v2.json` 无损试改。例如 `{"look":{"frames":60}}`。输出和原工程放同一目录，ID 保持稳定，整批校验失败就不生成新版本。增删、重排和分割镜头时直接写新的项目 JSON。旧文件即撤回点。
-- `qut studio edit.json --notes` 开启本地点评。点画面标位置，点「点评」轨或按 M 标帧，按 Enter 提交，Shift + Enter 换行。点标记回看，密集标记可连续点击轮换。相邻文件 `edit.json.qut-notes.jsonl` 保存版本、帧号、镜头内偏移、文字及可选的画面坐标（以左上角为原点，含比例和预览像素）。重新剪辑后标记保留原帧号。默认预览仍为只读。
-- `qut notes edit.json` 列出点评。复查完成后执行 `qut notes edit.json resolve ID "修改说明"`，Studio 自动显示 ✓ 和说明。执行 `qut notes edit.json reopen ID` 可重新打开。
 - `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
 
 ## 样片和验证

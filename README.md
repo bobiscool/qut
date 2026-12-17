@@ -16,7 +16,7 @@ Choose one executable. No installer, archive, Rust or Node.js required. [Release
 
 In [The Alibi](demo/alibi.json), the agent changes one line, `{"reach":{"frames":48}}`. The paw now takes 12 frames longer to cross the table. The crash moves from frame 106 to 118, still two frames before the reaction. The caption follows the last shot. You can review both cuts before choosing one.
 
-[How it works](#how-it-works) · [Quick start](#quick-start) · [Cursor and Codex](#cursor-and-codex) · [Benchmarks](docs/0.3.md) · [GPLv3](#license) · [中文](README.zh-CN.md)
+[How it works](#how-it-works) · [Quick start](#quick-start) · [Notes and techniques](#from-review-notes-to-reusable-editing-techniques) · [Cursor and Codex](#cursor-and-codex) · [Benchmarks](docs/0.3.md) · [GPLv3](#license) · [中文](README.zh-CN.md)
 
 ## How it works
 
@@ -56,11 +56,108 @@ qut render cut.json final.mp4
 qut studio cut.json
 ```
 
-Studio is read-only by default. Add `--notes` to click a spot in the video, click the Notes track or press M. Press Enter to save or Shift+Enter to insert a new line. Select a marker to return to the frame. Nearby notes share a marker and cycle on click. The local `cut.json.qut-notes.jsonl` log contains the original preview version, frame, clip offset, text and optional picture coordinates (normalized and draft pixels from top left). Markers retain their original frame numbers across edits. Use `qut notes cut.json` to list comments. After checking the fix, run `qut notes cut.json resolve ID "What changed"`. A checkmark and explanation appear in Studio. Use `qut notes cut.json reopen ID` to reopen.
-
-Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a read-only server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
+Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a local server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
 
 Studio and offline review support English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German and Portuguese. The language picker overrides browser preferences. Unmatched languages fall back to English. Add `?lang=en` to a Studio or review URL to open it in English. The UI language is independent of captions and project names.
+
+## From review notes to reusable editing techniques
+
+Click the part of a frame that needs work. An editing agent can inspect the shot, make a change and record what it verified. When a conversation contains a useful editing method, save just that method for the next film.
+
+> Run `qut help` and look for `--notes`, `notes`, `distill` and `techniques`. If a downloaded build lacks these commands, [build the current source](#build-from-source) and use `./target/release/qut`. Update the [agent instructions](skills/qut/) alongside the executable.
+
+### 1. Leave feedback in Studio
+
+```sh
+qut studio cut.json --notes
+```
+
+Studio is read-only by default. Add `--no-open` to print the loopback URL for a side panel without opening the default browser.
+
+| Goal | Action |
+| --- | --- |
+| Point to a detail | Click the picture to pause and pin a position. Letterboxing is excluded. |
+| Mark pacing or dialogue | Click the Notes track or press **M** at the current frame. |
+| Save | Press **Enter** to submit or **Shift+Enter** for a line break. Enter during IME composition confirms the candidate. |
+| Revisit | Click a marker to seek. Click a cluster repeatedly to cycle, or expand the list to pick one. |
+| Check progress | A ✓ identifies a resolved note. Select it to read the explanation. A mixed cluster still contains open feedback. |
+
+The adjacent `cut.json.qut-notes.jsonl` log keeps IDs, preview version, frame rate, original frame, clip ID, offset, text and optional picture coordinates. Coordinates include normalized values and preview pixels from the top left. Timeline markers keep their original frame numbers across revisions.
+
+### 2. Verify changes and close notes
+
+Ask the active agent to review open comments, check each fix in playback and leave ambiguous ones open. Saving a note writes locally. It cannot wake a finished chat.
+
+```sh
+qut notes cut.json
+qut notes cut.json resolve NOTE_ID "Reframed the wide shot and checked foot contact frame by frame."
+qut notes cut.json reopen NOTE_ID
+```
+
+Replace `NOTE_ID` with an `id` from the first command's `data` array. Resolve only after verification. Use the last command if the fix needs another pass. Studio refreshes the checkmark and explanation while preserving the original note. Two notes on one frame can have independent outcomes.
+
+### 3. Distill the whole editing conversation
+
+> Review our discussion from the first brief through the latest cut. Keep reversals and their reasons. Separate techniques I described from checks we can apply again. Leave uncertain findings open.
+
+The agent reads the supplied context and prepares [a decision file](skills/qut/references/distill.md) beside the project as `cut.json.qut-decisions.json`. Qut validates the entries and joins them with the timeline and notes. It does not access chat databases, train a model or modify the film.
+
+| Scope | Meaning | Example |
+| --- | --- | --- |
+| `project` | Decision for this film | Keep the long opening take |
+| `technique` | A method the editor described | Complete one turn across several locations |
+| `check` | A reusable acceptance check | Do the shoulder line and direction match across the cut? |
+| `candidate` | A hypothesis to verify | The note mentions a foot but points to a close-up of a face |
+
+```sh
+qut distill cut.json
+qut distill cut.json --checks
+```
+
+The first command also works before a decision file exists. See `data.review.open` for the open count. Each note's `current` field uses clip ID and offset to report the current frame, range, playback rate, clip gain and overlapping audio layers. It returns `null` for a missing clip, an invalid offset or a changed frame rate. Always check the picture and sound, since media can change under an unchanged ID. Use `supersedes` to retire an earlier decision without losing its evidence. Its ID appears in `retired`.
+
+The second command returns a format version and `data.checks` with only the trigger, action and verification for each reusable check. For example, if a run looks wrong, inspect cadence, ground contact and the musical beat separately. A sped-up runner may still be running in place.
+
+### 4. Recall a technique on another project
+
+An editor might say “Change locations halfway through the turn. Continue the movement instead of starting over.” Here is a complete minimal decision file for that request. Append to an existing file to preserve its history.
+
+```json
+{
+  "version": 1,
+  "decisions": [{
+    "id": "turn-demo",
+    "scope": "technique",
+    "name": "Match a turn across locations",
+    "tags": ["turn", "match cut"],
+    "evidence": "The editor asked for one continuous turn in different places.",
+    "when": "A single turn spans several locations",
+    "action": "Select successive phases. Align eyes and shoulders, then hard cut in motion.",
+    "verify": "Step through muted. The turn keeps its direction and never restarts."
+  }]
+}
+```
+
+```sh
+qut techniques save cut.json turn-demo
+qut techniques find turn
+qut techniques
+```
+
+Search from any directory by ID, name, tag, trigger, action or verification. The original film can stay closed. Saving identical content twice is safe. A conflicting ID fails, so choose a new ID to keep both versions. On the next film, try asking “Look up my turn match and try it on this sequence.”
+
+The library lives in `~/.qut/techniques/` on macOS and Linux or `%LOCALAPPDATA%\.qut\techniques` on Windows. Set `QUT_HOME` to use its `techniques` subdirectory instead. Only the selected method is saved. Evidence, note IDs and project path fields stay out. **Review free text for private details** before saving or sharing. New instructions take priority. Prior casting, budgets and permissions do not carry over.
+
+### Use a separate Qut Craft collection
+
+Keep shared directing, camera, editing and sound methods in a separate checkout. For example, with `qut-craft` beside this repository, run these commands from the Qut root.
+
+```sh
+qut techniques from ../qut-craft
+qut techniques from ../qut-craft "match cut"
+```
+
+Each `techniques/tech-ID.json` contains `id`, `name`, `tags`, `when`, `action` and `verify`. A lookup reads that directory without installing methods or changing the personal library. Treat the selected method as advice and check the result against the current brief.
 
 ## Cut long pauses
 
@@ -129,6 +226,8 @@ Run `qut` for the command list and `qut help` for the schema. Commands write JSO
 | Check media tracks and source ranges | `qut plan EDIT.json` |
 | Test the first second at output resolution | `qut doctor project EDIT.json --codec hevc` |
 | Review a shot with half a second of context on each side | `qut preview EDIT.json SHOT_ID shot.mp4` |
+| Inspect an edit and its feedback | `qut distill cut.json` |
+| Recall a saved method | `qut techniques find turn` |
 | Add frame and point notes in Studio | `qut studio cut.json --notes` |
 | Watch multiple drafts update in place | `qut studio A.json B.json --no-open` |
 | Export H.264 or HEVC with AAC when audio is present | `qut render EDIT.json final.mp4 --codec h264` |

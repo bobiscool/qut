@@ -12,3 +12,4 @@ __pycache__/
 /web/node_modules/
 
 *.qut-notes.jsonl
+*.qut-decisions.json

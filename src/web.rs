@@ -20,7 +20,7 @@ fn payload() -> Res<Vec<u8>> {
     miniz_oxide::inflate::decompress_to_vec_with_limit(PACK, BUDGET as usize)
         .map_err(|_| "damaged web package".into())
 }
-fn location() -> Res<PathBuf> {
+pub(crate) fn home() -> Res<PathBuf> {
     let root = env::var_os("QUT_HOME")
         .filter(|v| !v.is_empty())
         .map(PathBuf::from)
@@ -33,7 +33,10 @@ fn location() -> Res<PathBuf> {
             .map(|h| PathBuf::from(h).join(".qut"))
         })
         .ok_or("set QUT_HOME")?;
-    Ok(root.join("addons").join("web.js"))
+    Ok(root)
+}
+fn location() -> Res<PathBuf> {
+    Ok(home()?.join("addons").join("web.js"))
 }
 fn browser() -> Option<PathBuf> {
     if let Some(p) = env::var_os("QUT_BROWSER") {
