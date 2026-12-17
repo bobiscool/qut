@@ -1,5 +1,5 @@
 // Local preview. Review notes require an explicit --notes switch.
-mod notes;
+pub(crate) mod notes;
 use super::*;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;

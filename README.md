@@ -56,7 +56,7 @@ qut render cut.json final.mp4
 qut studio cut.json
 ```
 
-Studio is read-only by default. Add `--notes` to click a spot in the video, click the Notes track or press M. Save with Ctrl/⌘ + Enter. Select a marker to return to the frame. Nearby notes share a marker and cycle on click. The local `cut.json.qut-notes.jsonl` log contains the original preview version, frame, clip offset, text and optional picture coordinates (normalized and draft pixels from top left). Markers retain their original frame numbers across edits.
+Studio is read-only by default. Add `--notes` to click a spot in the video, click the Notes track or press M. Press Enter to save or Shift+Enter to insert a new line. Select a marker to return to the frame. Nearby notes share a marker and cycle on click. The local `cut.json.qut-notes.jsonl` log contains the original preview version, frame, clip offset, text and optional picture coordinates (normalized and draft pixels from top left). Markers retain their original frame numbers across edits. Use `qut notes cut.json` to list comments. After checking the fix, run `qut notes cut.json resolve ID "What changed"`. A checkmark and explanation appear in Studio. Use `qut notes cut.json reopen ID` to reopen.
 
 Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a read-only server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
 

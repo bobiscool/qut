@@ -116,7 +116,8 @@ qut render edit.json final-hevc.mp4 --codec hevc
 - 图层的 `on` 指向主镜头 ID，`offset` 可为负。每层选一种素材，`audio` 引用音频或视频的音轨，`video` 是静音画中画，`image` 保留图像透明度，`text` 可用换行符。文字和图片在所有视频上方。叠加音频请预留混音余量。
 - 视觉层的 `rect` 和可选 `end_rect` 均为左上角归一化的 [x, y, 宽, 高]。位移动画在两端之间插值，`fade` 是入场和出场各自的帧数。文字使用系统字体，颜色填 RRGGBB 或 RRGGBBAA。字太大时按框缩小，换行由作者决定。
 - 用 `qut patch edit.json change.json v2.json` 无损试改。例如 `{"look":{"frames":60}}`。输出和原工程放同一目录，ID 保持稳定，整批校验失败就不生成新版本。增删、重排和分割镜头时直接写新的项目 JSON。旧文件即撤回点。
-- `qut studio edit.json --notes` 开启本地点评。点画面标位置，点「点评」轨或按 M 标帧，按 Ctrl/⌘ + Enter 提交。点标记回看，密集标记可连续点击轮换。相邻文件 `edit.json.qut-notes.jsonl` 保存版本、帧号、镜头内偏移、文字及可选的画面坐标（以左上角为原点，含比例和预览像素）。重新剪辑后标记保留原帧号。默认预览仍为只读。
+- `qut studio edit.json --notes` 开启本地点评。点画面标位置，点「点评」轨或按 M 标帧，按 Enter 提交，Shift + Enter 换行。点标记回看，密集标记可连续点击轮换。相邻文件 `edit.json.qut-notes.jsonl` 保存版本、帧号、镜头内偏移、文字及可选的画面坐标（以左上角为原点，含比例和预览像素）。重新剪辑后标记保留原帧号。默认预览仍为只读。
+- `qut notes edit.json` 列出点评。复查完成后执行 `qut notes edit.json resolve ID "修改说明"`，Studio 自动显示 ✓ 和说明。执行 `qut notes edit.json reopen ID` 可重新打开。
 - `qut studio edit.json v2.json` 可看两个版本。需要热更新时编辑已打开的 JSON。单独预览某一镜用 `qut preview v2.json look clip.mp4`，自动带上左右各半秒上下文，片头片尾按实际范围截断。
 
 ## 样片和验证

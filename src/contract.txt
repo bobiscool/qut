@@ -14,3 +14,4 @@ Layer image instead of video uses an image path with alpha. end_rect animates an
 sheet FILE NEW.jpg -> 3x3 previews and actual times. review NEW_DIR A.json [B.json ...] -> local timeline viewer and rendered MP4s.
 studio A.json [B.json ...] [--no-open] [--notes] watches projects and media. The localhost viewer (1280px draft) is read-only by default. --notes enables frame and point comments saved alongside each project in PROJECT.qut-notes.jsonl. Ctrl-C ends the session.
 init FILE NEW.json initializes a single clip (integer fps). preview PROJECT SHOT_ID NEW.mp4 renders only the shot plus half a second on either side (draft scale). --version reports the installed version.
+notes PROJECT lists local review notes. notes PROJECT resolve ID MESSAGE marks a verified change. notes PROJECT reopen ID clears that status.

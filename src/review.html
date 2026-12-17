@@ -45,7 +45,13 @@ select:focus-visible{outline:2px solid var(--lime)}
 #noteRail button:hover:before,#noteRail button.active:before,#noteRail button.draft:before{background:var(--lime);height:18px}
 #noteRail button.draft{pointer-events:none;z-index:11;opacity:.75}
 #noteRail button span{position:relative;top:-3px;font:bold 10px ui-monospace,monospace}
-#noteLabel{color:#84e3ce}#feedback .fh b{font-size:13px}
+#noteLabel{color:#84e3ce}
+#noteRail button.done:before{background:#6ee4ba;clip-path:none;border-radius:50%;width:17px;height:17px}
+#noteRail button.done span{top:0;font: bold 13px system-ui;color:#102d29}
+#noteRail button.partial:after{content:'✓';position:absolute;right:-5px;bottom:1px;color:#79dfbe;background:#19312b;border-radius:50%;font-size:12px}
+#fnotes article.done button,#noteSelected.done,#fnotes small{color:#82e2bd}
+#fnotes small{display:block;line-height:1.5;padding-top:4px}
+#noteSelected{max-height:5em;overflow:auto}#feedback .fh b{font-size:13px}
 @media(max-width:750px){#screen video.annotate{height:auto;aspect-ratio:848/480;min-height:0}#feedback #receipt{font-size:11px}.bar{padding:6px 0}}
 
 
@@ -197,6 +203,7 @@ const notes = (()=>{
  const pos=()=>Math.min(plan.frames-1,Math.floor(v.currentTime*plan.fps+.0001))
  const coords=p=>p?' · '+p.x+', '+p.y+' px':''
  const caption=n=>clock(n.frame)+' · F'+n.frame+coords(n.point)
+ const describe=n=>(n.resolved?'✓ ':'')+caption(n)+'  '+n.text+(n.resolved&&n.resolution?' · '+n.resolution:'')
  const route=f=>'notes/'+encodeURIComponent(f)
  function picture(){
   const r=v.getBoundingClientRect(), w=v.videoWidth||plan.width,h=v.videoHeight||plan.height
@@ -205,7 +212,12 @@ const notes = (()=>{
  }
  function update(){
   if(!active||!plan)return
-  const f=pos(),n=selected||mark
+  const f=pos()
+  // An empty draft follows the playhead. Never carry a point onto a different frame.
+  if(mark&&!busy&&!input.value.trim()&&mark.frame!==f){
+   mark=null;receipt.textContent='';renderRail()
+  }
+  const n=selected||mark
   $('locked').textContent=caption(mark||{frame:f})
   post.disabled=busy||!mark||!input.value.trim()
   $('anchor').textContent=mark?t.cancelNote:t.addNote
@@ -215,7 +227,8 @@ const notes = (()=>{
    dot.style.left=(r.left-s.left+n.point.u*r.width)+'px'
    dot.style.top=(r.top-s.top+n.point.v*r.height)+'px'
   }
-  $('noteSelected').textContent=selected&&selected.frame===f&&v.paused?caption(selected)+'  '+selected.text:''
+  $('noteSelected').textContent=selected&&selected.frame===f&&v.paused?describe(selected):''
+  $('noteSelected').classList.toggle('done',!!selected?.resolved)
   for(const b of rail.children)b.classList.toggle('active',b.frames?.includes(f)&&v.paused)
  }
  function pin(frame,point=null){
@@ -246,9 +259,11 @@ const notes = (()=>{
    const b=el(rail,'button','')
    b.style.left=group[0].frame*100/plan.frames+'%'
    b.frames=group.map(n=>n.frame)
-   b.title=group.map(n=>caption(n)+' '+n.text).join('\n')
+   b.title=group.map(describe).join('\n')
    b.setAttribute('aria-label',b.title)
-   if(group.length>1)el(b,'span',String(group.length))
+   const fixed=group.filter(n=>n.resolved).length
+   if(fixed===group.length){b.classList.add('done');el(b,'span','✓')}
+   else if(group.length>1){el(b,'span',String(group.length));b.classList.toggle('partial',fixed>0)}
    b.onclick=e=>{e.stopPropagation();locate(group[(group.indexOf(selected)+1)%group.length])}
   }
   if(mark){
@@ -261,17 +276,18 @@ const notes = (()=>{
   label.textContent=t.notes;rail.title=t.noteHint;rail.setAttribute('aria-label',t.notes)
   $('noteTitle').textContent=t.notes;post.textContent=t.sendNote
   input.placeholder=t.noteHint;input.setAttribute('aria-label',t.notes)
-  $('count').textContent=t.notes+' · '+records.length
+  $('count').textContent=t.notes+' · '+records.length+'　✓ '+records.filter(n=>n.resolved).length
   const box=$('fnotes');box.replaceChildren()
   for(const n of [...records].reverse()){
-   const row=el(box,'article',''),b=el(row,'button',caption(n));b.disabled=n.frame>=plan.frames
+   const row=el(box,'article',''),b=el(row,'button',(n.resolved?'✓ ':'')+caption(n));b.disabled=n.frame>=plan.frames
    b.onclick=()=>locate(n);row.append(document.createTextNode(n.text))
+   if(n.resolved){row.classList.add('done');if(n.resolution)el(row,'small',n.resolution)}
   }
   renderRail();update()
  }
  function enable(){
   if(active)return
-  active=true;panel.hidden=false;v.classList.add('annotate')
+  active=true;setInterval(refresh,2500);panel.hidden=false;v.classList.add('annotate')
   v.onclick=e=>{
    if(!v.readyState)return
    const r=picture(),u=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
@@ -285,13 +301,18 @@ const notes = (()=>{
    const f=Math.max(0,Math.min(plan.frames-1,Math.floor((e.clientX-rail.getBoundingClientRect().left)*plan.frames/railWidth)))
    v.pause();seek((f+.02)/plan.fps);pin(f)
   }
-  input.onfocus=()=>{if(!mark)pin(pos())}
+  input.onfocus=()=>{if(!mark||(!input.value.trim()&&mark.frame!==pos()))pin(pos())}
   input.oninput=()=>{if(!mark)pin(pos());update()}
   $('anchor').onclick=()=>{
    if(!mark)return pin(pos())
    mark=null;input.value='';receipt.textContent='';renderRail();update()
   }
-  input.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!e.isComposing){e.preventDefault();post.click()}}
+  input.onkeydown=e=>{
+   // Let the IME confirm its candidate. Shift+Enter inserts a line break.
+   if(e.key!=='Enter'||e.shiftKey||e.altKey||e.isComposing||e.keyCode===229)return
+   e.preventDefault()
+   if(!e.repeat&&!post.disabled)post.click()
+  }
   post.onclick=async()=>{
    if(busy||!mark||!input.value.trim())return
    const {frame,point,file:target}=mark
@@ -309,6 +330,20 @@ const notes = (()=>{
   }
   for(const name of ['timeupdate','seeked','pause','play','loadedmetadata'])v.addEventListener(name,update)
   new ResizeObserver(()=>{if(railWidth!==rail.clientWidth)renderRail();update()}).observe($('screen'))
+ }
+ async function refresh(){
+  if(!active||!file||busy||document.hidden)return
+  const target=file
+  try{
+   const r=await fetch(route(target),{cache:'no-store'})
+   if(!r.ok)return
+   const rows=await r.json()
+   if(file!==target||busy||rows.length<records.length||JSON.stringify(rows)===JSON.stringify(records))return
+   const scroll=$('fnotes').scrollTop
+   records=rows
+   if(selected)selected=records.find(n=>n.id===selected.id)||null
+   render();$('fnotes').scrollTop=scroll
+  }catch{/* A temporary disconnect must preserve the draft and existing markers. */}
  }
  async function load(){
   if(!active||!plan)return

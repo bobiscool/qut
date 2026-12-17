@@ -79,12 +79,57 @@ fn log(path: &Path, note: Option<&Value>) -> io::Result<Value> {
     fs::File::open(path)?
         .take(MAX_BYTES)
         .read_to_string(&mut text)?;
-    let rows: Vec<Value> = text
+    let mut rows = Vec::<Value>::new();
+    let mut by_id = BTreeMap::<String, usize>::new();
+    for v in text
         .lines()
         .filter_map(|l| serde_json::from_str::<Value>(l).ok())
-        .filter(|v| v["frame"].is_u64() && v["text"].is_string())
-        .collect();
+    {
+        let Some(id) = v["id"].as_str() else { continue };
+        if v["frame"].is_u64() && v["text"].is_string() {
+            by_id.insert(id.to_owned(), rows.len());
+            rows.push(v);
+        } else if let (Some(&i), Some(done)) = (by_id.get(id), v["resolved"].as_bool()) {
+            rows[i]["resolved"] = json!(done);
+            rows[i]["resolution"] = v["resolution"].clone();
+        }
+    }
     Ok(Value::Array(rows))
+}
+
+pub(crate) fn command(path: &Path, args: &[String]) -> Res<Value> {
+    let rows = log(path, None).map_err(|e| e.to_string())?;
+    let (id, done, reason) = match args {
+        [] => return Ok(rows),
+        [a, id, reason]
+            if a == "resolve" && !reason.trim().is_empty() && reason.chars().count() <= 1000 =>
+        {
+            (id, true, reason.trim())
+        }
+        [a, id] if a == "reopen" => (id, false, ""),
+        _ => return Err("notes PROJECT [resolve ID MESSAGE | reopen ID]".into()),
+    };
+    let row = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["id"].as_str() == Some(id))
+        .ok_or("unknown note id")?;
+    if row["resolved"].as_bool().unwrap_or(false) == done
+        && row["resolution"].as_str().unwrap_or("") == reason
+    {
+        return Ok(row.clone());
+    }
+    let stamp = SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_millis() as u64;
+    let change = json!({"id":id,"stamp":stamp,"resolved":done,"resolution":reason});
+    log(path, Some(&change)).map_err(|e| e.to_string())?;
+    let mut result = row.clone();
+    result["resolved"] = json!(done);
+    result["resolution"] = json!(reason);
+    Ok(result)
 }
 
 pub(super) fn serve(
@@ -167,5 +212,32 @@ mod tests {
         log(&path, Some(&n)).unwrap();
         assert_eq!(log(&path, None).unwrap(), json!([n]));
         fs::remove_file(path.with_extension("qut-notes.jsonl")).unwrap();
+    }
+    #[test]
+    fn resolves_only_the_requested_note_and_preserves_input() {
+        let path = env::temp_dir().join(engine::nonce().unwrap());
+        for id in ["a", "b"] {
+            log(
+                &path,
+                Some(&json!({"id":id,"text":"hello","frame":7,"point":{"x":9}})),
+            )
+            .unwrap();
+        }
+        let resolve = |id: &str| command(&path, &["resolve".into(), id.into(), "verified".into()]);
+        assert!(resolve("missing").is_err());
+        resolve("b").unwrap();
+        let file = path.with_extension("qut-notes.jsonl");
+        let size = fs::metadata(&file).unwrap().len();
+        resolve("b").unwrap();
+        assert_eq!(size, fs::metadata(&file).unwrap().len());
+        let rows = command(&path, &[]).unwrap();
+        assert_eq!(rows.as_array().unwrap().len(), 2);
+        assert!(rows[0]["resolved"].is_null());
+        assert_eq!(rows[1]["resolved"], true);
+        assert_eq!(rows[1]["resolution"], "verified");
+        assert_eq!(rows[1]["point"]["x"], 9);
+        command(&path, &["reopen".into(), "b".into()]).unwrap();
+        assert_eq!(command(&path, &[]).unwrap()[1]["resolved"], false);
+        fs::remove_file(file).unwrap();
     }
 }
