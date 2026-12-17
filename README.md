@@ -56,6 +56,8 @@ qut render cut.json final.mp4
 qut studio cut.json
 ```
 
+For a full-resolution excerpt, run `qut render cut.json excerpt.mp4 --start 90 --frames 60` on a project with at least 150 frames. This exports frames 90 through 149 including audio and overlays. The start defaults to frame zero. Omit `--frames` to render to the end. Out-of-bounds ranges fail.
+
 Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a local server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
 
 Studio and offline review support English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German and Portuguese. The language picker overrides browser preferences. Unmatched languages fall back to English. Add `?lang=en` to a Studio or review URL to open it in English. The UI language is independent of captions and project names.

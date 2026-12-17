@@ -74,6 +74,8 @@ qut render edit.json final.mp4
 qut review review-folder edit.json
 ```
 
+用 `qut render edit.json excerpt.mp4 --start 90 --frames 60` 可按工程分辨率导出第 90 至 149 帧，保留音轨和叠加层。帧号从 0 开始。省略 `--start` 从头导出，省略 `--frames` 导出至片尾，超出工程范围会报错。
+
 `compile` 检查工程、帧位和文件路径，可在没有渲染后端时运行。`plan` 还检查轨道和素材范围。它也返回每个镜头或图层的实际起始帧。先看 `sheet` 的九宫格，再看局部 `preview` 的动作和声音，最后用 `render` 输出全分辨率。Studio 保存的是预览，长边通常限制在 1280 像素。`review` 输出可离线打开的 index.html 和旁边的全分辨率 MP4。分发审片目录前仍应核对片中内容、工程名和轨道名。
 
 ## 从点评到可复用的剪辑技巧

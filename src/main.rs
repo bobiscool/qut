@@ -285,6 +285,41 @@ fn output_codec(options: &[String]) -> Res<&'static str> {
         _ => Err("expected --codec h264 or --codec hevc".into()),
     }
 }
+fn render_options(options: &[String], total: u64) -> Res<(&'static str, u64, u64)> {
+    let (mut codec, mut start, mut frames) = (None, None, None);
+    for pair in options.chunks(2) {
+        let [flag, value] = pair else {
+            return Err("missing render option value".into());
+        };
+        match flag.as_str() {
+            "--codec" if codec.is_none() => codec = Some(output_codec(pair)?),
+            "--start" if start.is_none() => {
+                start = Some(
+                    value
+                        .parse::<u64>()
+                        .map_err(|_| "expected nonnegative --start")?,
+                )
+            }
+            "--frames" if frames.is_none() => {
+                frames = Some(
+                    value
+                        .parse::<u64>()
+                        .map_err(|_| "expected positive --frames")?,
+                )
+            }
+            _ => return Err(format!("unknown or repeated render option: {flag}")),
+        }
+    }
+    let start = start.unwrap_or(0);
+    check(start < total, "--start must be inside the project")?;
+    let frames = frames.unwrap_or(total - start);
+    check(
+        frames > 0 && frames <= total - start,
+        "render range outside project",
+    )?;
+    Ok((codec.unwrap_or("h264"), start, frames))
+}
+
 // Exercise the actual composition and encoder, never present metadata as proof of export.
 fn test_project(file: &Path, codec: &str) -> Res<Value> {
     let v = plan(read(file)?, file.parent().ok_or("invalid project path")?)?;
@@ -378,7 +413,7 @@ fn run(args: &[String]) -> Res<Value> {
             Ok(json!({"validation":"structure_and_paths_only","plan":p}))
         }
         [] => Ok(
-            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open] [--notes]","techniques [find KEYWORD | save PROJECT ID | from LIBRARY [KEYWORD]]","distill PROJECT [--checks]","notes PROJECT [resolve ID MESSAGE | reopen ID]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
+            json!({"commands":["help","doctor","add web","doctor web","doctor project PROJECT [--codec h264|hevc]","remove web","compile PROJECT","init FILE NEW.json","roughcut FILE [NEW.json] [--db -38] [--min-ms 500] [--pad-ms 120]","preview PROJECT SHOT_ID NEW.mp4","studio A.json [B.json ...] [--no-open] [--notes]","techniques [find KEYWORD | save PROJECT ID | from LIBRARY [KEYWORD]]","distill PROJECT [--checks]","notes PROJECT [resolve ID MESSAGE | reopen ID]","sheet FILE NEW.jpg","probe FILE","plan PROJECT","render PROJECT OUT.mp4 [--codec h264|hevc] [--start FRAME] [--frames COUNT]","patch PROJECT EDIT.json NEW.json","review NEW_DIR A.json [B.json ...]"]}),
         ),
         [a] if a == "help" || a == "--help" => Ok(json!({"schema":include_str!("contract.txt")})),
         [a] if a == "--version" => {
@@ -428,9 +463,9 @@ fn run(args: &[String]) -> Res<Value> {
             engine::call(json!({"src":media(&cwd,s)?,"sheet":at(o)}))
         }
         [a, s, o, options @ ..] if a == "render" => {
-            let codec = output_codec(options)?;
             let v = prepare(read(&at(s))?, at(s).parent().ok_or("invalid project")?)?;
-            render_range(&v, &at(o), 0, v["frames"].as_u64().unwrap(), codec)
+            let (codec, start, frames) = render_options(options, v["frames"].as_u64().unwrap())?;
+            render_range(&v, &at(o), start, frames, codec)
         }
         [a, s, e, o] if a == "patch" => {
             let src = at(s);
@@ -505,6 +540,46 @@ fn main() {
         Err(e) => {
             println!("{}", json!({"ok":false,"error":e}));
             process::exit(1)
+        }
+    }
+}
+
+#[cfg(test)]
+mod render_option_tests {
+    use super::*;
+    fn parse(s: &str) -> Res<(&'static str, u64, u64)> {
+        render_options(
+            &s.split_whitespace().map(str::to_string).collect::<Vec<_>>(),
+            100,
+        )
+    }
+    #[test]
+    fn range_and_codec_are_independent() {
+        assert_eq!(parse("").unwrap(), ("h264", 0, 100));
+        assert_eq!(parse("--start 99").unwrap(), ("h264", 99, 1));
+        assert_eq!(parse("--frames 12").unwrap(), ("h264", 0, 12));
+        assert_eq!(
+            parse("--frames 70 --codec h265 --start 30").unwrap(),
+            ("hevc", 30, 70)
+        );
+        assert_eq!(parse("--codec avc").unwrap(), ("h264", 0, 100));
+    }
+    #[test]
+    fn rejects_invalid_and_ambiguous_ranges() {
+        for args in [
+            "--start 100",
+            "--start -1",
+            "--frames 0",
+            "--start 98 --frames 3",
+            "--frames 18446744073709551615 --start 5",
+            "--start",
+            "--frames 5 --frames 3",
+            "--start 2 --start 3",
+            "--codec h264 --codec hevc",
+            "--fps 25",
+            "--codec bad",
+        ] {
+            assert!(parse(args).is_err(), "{args}");
         }
     }
 }
