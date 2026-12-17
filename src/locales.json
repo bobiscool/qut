@@ -24,7 +24,15 @@
     "rendering": "Rendering",
     "synced": "Synced",
     "disconnected": "Disconnected",
-    "changed": "Media changed, rendering again"
+    "changed": "Media changed, rendering again",
+    "notes": "Notes",
+    "noteHint": "Click the picture or Notes track, or press M",
+    "addNote": "Add note",
+    "cancelNote": "Cancel",
+    "sendNote": "Save note",
+    "noteSaved": "Saved locally",
+    "noteError": "Check notes file and retry",
+    "noteStale": "New preview. Select a frame again"
   },
   "zh-Hans": {
     "name": "简体中文",
@@ -51,7 +59,15 @@
     "rendering": "正在渲染",
     "synced": "已同步",
     "disconnected": "服务已断开",
-    "changed": "素材已变更，正在重新渲染"
+    "changed": "素材已变更，正在重新渲染",
+    "notes": "点评",
+    "noteHint": "点画面标位置，点点评轨或按 M 标记当前帧",
+    "addNote": "添加点评",
+    "cancelNote": "取消",
+    "sendNote": "提交点评",
+    "noteSaved": "已保存到本机",
+    "noteError": "请检查点评文件后重试",
+    "noteStale": "预览已更新，请重新选帧"
   },
   "zh-Hant": {
     "name": "繁體中文",
@@ -78,7 +94,15 @@
     "rendering": "正在算圖",
     "synced": "已同步",
     "disconnected": "已中斷連線",
-    "changed": "素材已更新，正在重新算圖"
+    "changed": "素材已更新，正在重新算圖",
+    "notes": "點評",
+    "noteHint": "點畫面標位置，點點評軌或按 M 加註",
+    "addNote": "新增點評",
+    "cancelNote": "取消",
+    "sendNote": "送出點評",
+    "noteSaved": "已儲存至本機",
+    "noteError": "請檢查點評檔後重試",
+    "noteStale": "預覽已更新，請重新選幀"
   },
   "ja": {
     "name": "日本語",
@@ -105,7 +129,15 @@
     "rendering": "レンダリング中",
     "synced": "同期済み",
     "disconnected": "接続が切れました",
-    "changed": "素材が変更されたため再レンダリング中"
+    "changed": "素材が変更されたため再レンダリング中",
+    "notes": "メモ",
+    "noteHint": "画面、メモ欄をクリック、または M キーで追加",
+    "addNote": "メモを追加",
+    "cancelNote": "キャンセル",
+    "sendNote": "保存",
+    "noteSaved": "保存しました",
+    "noteError": "ファイルを確認してください",
+    "noteStale": "更新されました。フレームを再選択"
   },
   "ko": {
     "name": "한국어",
@@ -132,7 +164,15 @@
     "rendering": "렌더링 중",
     "synced": "동기화됨",
     "disconnected": "연결 끊김",
-    "changed": "소스 변경으로 다시 렌더링 중"
+    "changed": "소스 변경으로 다시 렌더링 중",
+    "notes": "메모",
+    "noteHint": "화면이나 메모 트랙을 클릭하거나 M을 누르세요",
+    "addNote": "메모 추가",
+    "cancelNote": "취소",
+    "sendNote": "저장",
+    "noteSaved": "로컬 저장됨",
+    "noteError": "메모 파일을 확인하세요",
+    "noteStale": "업데이트됨. 프레임을 다시 선택하세요"
   },
   "es": {
     "name": "Español",
@@ -159,7 +199,15 @@
     "rendering": "Renderizando",
     "synced": "Sincronizado",
     "disconnected": "Conexión perdida",
-    "changed": "El archivo cambió, renderizando de nuevo"
+    "changed": "El archivo cambió, renderizando de nuevo",
+    "notes": "Notas",
+    "noteHint": "Haz clic en el vídeo o la pista de notas, o pulsa M",
+    "addNote": "Añadir nota",
+    "cancelNote": "Cancelar",
+    "sendNote": "Guardar",
+    "noteSaved": "Guardada localmente",
+    "noteError": "Revisa el archivo de notas",
+    "noteStale": "Vista actualizada. Elige otro fotograma"
   },
   "fr": {
     "name": "Français",
@@ -186,7 +234,15 @@
     "rendering": "Rendu en cours",
     "synced": "Synchronisé",
     "disconnected": "Déconnexion",
-    "changed": "Média modifié, nouveau rendu en cours"
+    "changed": "Média modifié, nouveau rendu en cours",
+    "notes": "Notes",
+    "noteHint": "Cliquez sur la vidéo ou la piste de notes, ou appuyez sur M",
+    "addNote": "Ajouter",
+    "cancelNote": "Annuler",
+    "sendNote": "Enregistrer",
+    "noteSaved": "Note enregistrée",
+    "noteError": "Vérifiez le fichier de notes",
+    "noteStale": "Aperçu actualisé. Sélectionnez une image"
   },
   "de": {
     "name": "Deutsch",
@@ -213,7 +269,15 @@
     "rendering": "Wird gerendert",
     "synced": "Synchronisiert",
     "disconnected": "Verbindung getrennt",
-    "changed": "Medien geändert, erneutes Rendern"
+    "changed": "Medien geändert, erneutes Rendern",
+    "notes": "Notizen",
+    "noteHint": "Ins Bild oder die Notizspur klicken oder M drücken",
+    "addNote": "Notiz hinzufügen",
+    "cancelNote": "Abbrechen",
+    "sendNote": "Speichern",
+    "noteSaved": "Lokal gespeichert",
+    "noteError": "Notizdatei prüfen",
+    "noteStale": "Neue Vorschau. Bild erneut wählen"
   },
   "pt": {
     "name": "Português",
@@ -240,6 +304,14 @@
     "rendering": "Renderizando",
     "synced": "Sincronizado",
     "disconnected": "Conexão perdida",
-    "changed": "Mídia alterada, renderizando novamente"
+    "changed": "Mídia alterada, renderizando novamente",
+    "notes": "Notas",
+    "noteHint": "Clique no vídeo ou na faixa de notas ou pressione M",
+    "addNote": "Adicionar nota",
+    "cancelNote": "Cancelar",
+    "sendNote": "Salvar",
+    "noteSaved": "Salva localmente",
+    "noteError": "Verifique o arquivo de notas",
+    "noteStale": "Prévia atualizada. Selecione o quadro novamente"
   }
 }

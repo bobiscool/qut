@@ -12,5 +12,5 @@ Patch file example {"B":{"frames":45},"title":{"text":"New title"}}. Writes a ne
 Optional per clip: mirror=true reflects the result. freeze=true holds the source frame at start, silently (omit take).
 Layer image instead of video uses an image path with alpha. end_rect animates any visual layer. Text accepts explicit line breaks. Text and images appear above video.
 sheet FILE NEW.jpg -> 3x3 previews and actual times. review NEW_DIR A.json [B.json ...] -> local timeline viewer and rendered MP4s.
-studio A.json [B.json ...] [--no-open] watches projects and media and serves a read-only localhost viewer (1280px draft). Ctrl-C ends the session.
+studio A.json [B.json ...] [--no-open] [--notes] watches projects and media. The localhost viewer (1280px draft) is read-only by default. --notes enables frame and point comments saved alongside each project in PROJECT.qut-notes.jsonl. Ctrl-C ends the session.
 init FILE NEW.json initializes a single clip (integer fps). preview PROJECT SHOT_ID NEW.mp4 renders only the shot plus half a second on either side (draft scale). --version reports the installed version.

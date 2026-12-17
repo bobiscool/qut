@@ -56,6 +56,8 @@ qut render cut.json final.mp4
 qut studio cut.json
 ```
 
+Studio is read-only by default. Add `--notes` to click a spot in the video, click the Notes track or press M. Save with Ctrl/⌘ + Enter. Select a marker to return to the frame. Nearby notes share a marker and cycle on click. The local `cut.json.qut-notes.jsonl` log contains the original preview version, frame, clip offset, text and optional picture coordinates (normalized and draft pixels from top left). Markers retain their original frame numbers across edits.
+
 Use `qut init interview.mp4 cut.json` to keep the full take, including silent footage. Studio starts a read-only server on loopback and opens the browser. Edit the JSON while it runs to see the updated draft. Space toggles playback, left and right step by frame, and up and down jump between shots. Stop the server with Ctrl-C.
 
 Studio and offline review support English, Simplified Chinese, Traditional Chinese, Japanese, Korean, Spanish, French, German and Portuguese. The language picker overrides browser preferences. Unmatched languages fall back to English. Add `?lang=en` to a Studio or review URL to open it in English. The UI language is independent of captions and project names.
@@ -127,6 +129,7 @@ Run `qut` for the command list and `qut help` for the schema. Commands write JSO
 | Check media tracks and source ranges | `qut plan EDIT.json` |
 | Test the first second at output resolution | `qut doctor project EDIT.json --codec hevc` |
 | Review a shot with half a second of context on each side | `qut preview EDIT.json SHOT_ID shot.mp4` |
+| Add frame and point notes in Studio | `qut studio cut.json --notes` |
 | Watch multiple drafts update in place | `qut studio A.json B.json --no-open` |
 | Export H.264 or HEVC with AAC when audio is present | `qut render EDIT.json final.mp4 --codec h264` |
 

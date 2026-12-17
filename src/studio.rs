@@ -1,4 +1,5 @@
-// One-way localhost preview. No shell, write APIs, directory serving, uploads or account.
+// Local preview. Review notes require an explicit --notes switch.
+mod notes;
 use super::*;
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::PathBuf;
@@ -19,6 +20,7 @@ pub fn html(versions: &str) -> String {
 
 #[derive(Default)]
 struct State {
+    notes: Option<Vec<PathBuf>>,
     files: BTreeMap<String, PathBuf>,
     views: Vec<Value>,
     message: String,
@@ -32,30 +34,66 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
     let mut line = String::new();
     req.read_line(&mut line)?;
     let mut header = line.split_whitespace();
-    let head = match header.next() {
-        Some("GET") => false,
-        Some("HEAD") => true,
-        _ => return Ok(()),
-    };
+    let method = header.next().unwrap_or("");
+    let post = method == "POST";
+    let head = method == "HEAD";
+    if !matches!(method, "GET" | "HEAD" | "POST") {
+        return Ok(());
+    }
     let Some(path) = header.next().and_then(|p| p.strip_prefix(root)) else {
         return s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
     };
+    let addr = s.local_addr()?.to_string();
     let mut range = None;
-    for l in req.lines() {
-        let h = l?;
-        if h.is_empty() {
+    let (mut host, mut origin, mut json, mut token, mut length) =
+        (false, false, false, false, None);
+    let mut h = String::new();
+    loop {
+        h.clear();
+        if req.read_line(&mut h)? == 0 {
+            return Ok(());
+        }
+        if h.trim_end_matches(['\r', '\n']).is_empty() {
             break;
+        }
+        if let Some((key, val)) = h.split_once(':') {
+            let val = val.trim();
+            match key.to_ascii_lowercase().as_str() {
+                "host" => host = val == addr,
+                "origin" => origin = val == format!("http://{addr}"),
+                "content-type" => json = val == "application/json",
+                "x-qut" => token = val == "review",
+                "content-length" => length = val.parse::<usize>().ok(),
+                "transfer-encoding" if post => return Ok(()),
+                _ => {}
+            }
         }
         if let Some(spec) = h.to_ascii_lowercase().strip_prefix("range: bytes=") {
             if let Some((lo, hi)) = spec.split_once('-') {
                 if let Ok(start) = lo.parse::<u64>() {
-                    range = Some((start, hi.parse::<u64>().ok()));
+                    range = Some((start, hi.trim_end().parse::<u64>().ok()));
                 }
             }
         }
     }
     let extra="Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nCross-Origin-Resource-Policy: same-origin\r\nX-Content-Type-Options: nosniff\r\nConnection: close";
     let path = path.split('?').next().unwrap_or(path);
+    let route = path.strip_prefix("notes/");
+    let mut body = None;
+    if post {
+        if route.is_none() || !(host && origin && json && token) {
+            return s.write_all(b"HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+        }
+        let Some(n) = length.filter(|n| *n > 0 && *n <= 8192) else {
+            return s.write_all(b"HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n");
+        };
+        let mut bytes = vec![0; n];
+        req.read_exact(&mut bytes)?;
+        body = Some(bytes);
+    }
+    if let Some(file) = route {
+        return notes::serve(&mut s, state, file, body.as_deref(), head, extra);
+    }
     if path.is_empty() || path == "state" {
         let (mime, body) = if path.is_empty() {
             ("text/html", html("null"))
@@ -63,7 +101,7 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
             let st = state.lock().unwrap();
             (
                 "application/json",
-                json!({"revision":st.revision,"message":st.message,"versions":st.views})
+                json!({"revision":st.revision,"message":st.message,"notes":st.notes.is_some(),"versions":st.views})
                     .to_string(),
             )
         };
@@ -145,7 +183,7 @@ pub fn start(args: &[String]) -> Res<Value> {
     let cwd = env::current_dir().map_err(|e| e.to_string())?;
     let files: Vec<_> = args
         .iter()
-        .filter(|s| *s != "--no-open")
+        .filter(|s| *s != "--no-open" && *s != "--notes")
         .map(|s| cwd.join(s))
         .collect();
     check(
@@ -163,6 +201,7 @@ pub fn start(args: &[String]) -> Res<Value> {
     );
     let state = Arc::new(Mutex::new(State {
         message: "preparing".into(),
+        notes: args.iter().any(|s| s == "--notes").then(|| files.clone()),
         ..State::default()
     }));
     let st = state.clone();
