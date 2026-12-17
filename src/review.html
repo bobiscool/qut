@@ -30,7 +30,7 @@ select:focus-visible{outline:2px solid var(--lime)}
 #feedback #fnotes button{margin-right:10px;color:#ffab92;font:12px ui-monospace,monospace}
 
 
-#screen{position:relative}#v.annotate{cursor:crosshair}
+#retry{position:absolute;z-index:12;background:#24292d;color:#fff;border:1px solid #596164;box-shadow:0 3px 12px #0006}#screen{position:relative}#v.annotate{cursor:crosshair}
 #noteDot{position:absolute;transform:translate(-50%,-50%);width:23px;height:23px;border:2px solid white;border-radius:50%;box-shadow:0 1px 6px #111,0 0 0 2px #fa6342;background:#ff805730;pointer-events:none}
 #noteDot:before{content:'';position:absolute;inset:7px;background:#ff6138;border-radius:50%;box-shadow:0 0 0 1px white}
 #feedback{padding:8px 10px;margin:0 0 7px}#feedback .fh{gap:5px}
@@ -57,7 +57,7 @@ select:focus-visible{outline:2px solid var(--lime)}
 
 </style>
 <header><div class="brand"><i></i>Qut <em>STUDIO</em><span id="status">Local</span></div><nav id="tabs"></nav><div id="msg" role="status"></div><select id="language" aria-label="Language"></select></header>
-<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="Video preview"></video></div>
+<main><div id="screen"><video id="v" playsinline preload="auto" aria-label="Video preview"></video><button id="retry" hidden></button></div>
 <section class="bar"><div class="actions"><button id="play">▶ Play</button><button id="prev" aria-label="Previous frame">❮</button><button id="next" aria-label="Next frame">❯</button><button id="mute">Mute</button></div>
 <time id="time">00:00.00</time><div class="actions"><span id="spec"></span><a id="save" download>Save MP4 ↓</a></div></section>
 <section id="feedback" hidden>
@@ -76,6 +76,7 @@ let list=[], index=0, plan, revision=-1, pixels=[], dragging=false;
 const languages=__LOCALES__;
 const picker=$('language');
 let t, liveState=null;
+let restoring=null, retries=0, missingSince=null;
 function locale(value){
  const tag=(value||'').toLowerCase();
  if(/^zh(-|$)/.test(tag))return /-(hant|tw|hk|mo)(-|$)/.test(tag)?'zh-Hant':'zh-Hans';
@@ -93,7 +94,7 @@ function statusText(){
    msg||t.synced+' · r'+revision;
 }
 function controls(){
- play.textContent=v.paused?'▶ '+t.play:'Ⅱ '+t.pause;
+ play.textContent=(restoring?.resume??!v.paused)?'Ⅱ '+t.pause:'▶ '+t.play;
  $('mute').textContent=v.muted?t.unmute:t.mute;
  $('save').textContent=(initial?t.save:t.draft)+' ↓';
 }
@@ -102,7 +103,7 @@ function setLocale(key){
  for(const [id,label] of [['language',t.language],['prev',t.prev],['next',t.next],['v',t.preview]]){
    $(id).setAttribute('aria-label',label);$(id).title=label;
  }
- $('keys').textContent=t.keys;
+ $('keys').textContent=t.keys;$('retry').textContent='↻ '+t.retry;
  controls();statusText();
  if(plan){draw();tick();notes.render()}
 }
@@ -119,10 +120,16 @@ picker.onchange=()=>{
 const pad=n=>String(n).padStart(2,'0');
 function clock(frame){const fps=plan.fps;return pad(Math.floor(frame/(fps*60)))+':'+pad(Math.floor(frame/fps)%60)+'.'+pad(frame%fps)}
 function el(parent,type,txt,cls){const e=document.createElement(type);e.textContent=txt;e.className=cls||'';parent.append(e);return e}
-function seek(t){if(!plan||!v.readyState)return;v.currentTime=Math.max(0,Math.min(t,(plan.frames-.5)/plan.fps));tick()}
+function seek(t){
+ if(!plan)return;
+ const at=Math.max(0,Math.min(t,(plan.frames-.5)/plan.fps));
+ if(restoring)restoring.at=at;
+ else if(v.readyState)v.currentTime=at;
+ missingSince=null;tick()
+}
 function tick(){
  if(!plan)return;
- const f=Math.min(plan.frames-1,Math.floor(v.currentTime*plan.fps+.0001));
+ const f=Math.min(plan.frames-1,Math.floor(position()*plan.fps+.0001));
  $('time').textContent=clock(f)+' / '+clock(plan.frames);$('needle').style.left=(100*f/plan.frames)+'%';
  let selected;
  for(const [b,c,l] of pixels){const active=f>=c.at&&f<c.at+c.frames;b.classList.toggle('active',active);if(active&&l==='V1')selected=c}
@@ -156,14 +163,51 @@ function draw(){
    }rows.forEach((r,i)=>lane(label+(i+(label==='V'?2:1)),r,cls));
  }
 }
+// Recover the video element in place. Reloading the page would discard note drafts.
+const retry=$('retry');
+function position(){return restoring?.at??v.currentTime}
+function openMedia(file,at,resume){
+ restoring={at,resume};missingSince=null;retry.hidden=true;
+ v.onloadedmetadata=()=>{
+   const target=restoring;
+   if(!target)return;
+   restoring=null;
+   if(target.at>0)seek(target.at);
+   if(target.resume)v.play().catch(controls);
+   controls();tick()
+ };
+ v.src=file;controls()
+}
+function retryMedia(playAfter=restoring?.resume??!v.paused){
+ const file=$('save').href, at=position();
+ const url=new URL(file);
+ if(!initial)url.searchParams.set('retry',Date.now());
+ openMedia(url.href,at,playAfter)
+}
+retry.onclick=()=>{retries=0;retryMedia()};
+function checkPreview(){
+ if(!plan||document.hidden||dragging){missingSince=null;return}
+ if(!v.error&&v.readyState>=2&&!v.seeking){
+   missingSince=null;retries=0;retry.hidden=true;return
+ }
+ const now=performance.now();
+ if(missingSince===null)missingSince=now;
+ const elapsed=now-missingSince;
+ if(elapsed>800||v.error)retry.hidden=false;
+ if(retries<2&&(elapsed>3000*(retries+1)||(v.error&&elapsed>1000))){
+   retries++;retryMedia()
+ }
+}
+setInterval(checkPreview,500);
+document.addEventListener('visibilitychange',checkPreview);
 function choose(i,stay=false){
- const oldTime=stay?v.currentTime:0, resume=!v.paused;
+ const oldTime=stay?position():0, resume=restoring?.resume??!v.paused;
  index=i; const x=list[i];plan=x.plan;
  for(const [j,b] of [...$('tabs').children].entries())b.classList.toggle('active',i===j);
  $('spec').textContent=plan.width+' × '+plan.height+'　'+plan.fps+' fps';
  const file=x.file||String(i+1)+'.mp4';
  $('save').href=file;$('save').download=x.name+'.mp4';controls();
- v.onloadedmetadata=()=>{seek(oldTime);if(resume)v.play().catch(()=>{})};v.src=file;draw();tick();notes.load()
+ retries=0;openMedia(file,oldTime,resume);draw();tick();notes.load()
 }
 function receive(versions){
  if(!versions.length)return;
@@ -171,16 +215,26 @@ function receive(versions){
  list.forEach((item,i)=>{const b=el($('tabs'),'button',item.name);b.onclick=()=>choose(i);b.classList.toggle('active',i===index)});
  if(!old||old.file!==list[index]?.file)choose(Math.min(index,list.length-1),!!old)
 }
-function toggle(){if(!plan)return;if(v.paused)v.play().catch(()=>{});else v.pause()}
-function step(d){if(!plan)return;v.pause();seek((Math.floor(v.currentTime*plan.fps+.0001)+d+.01)/plan.fps)}
+function pausePreview(){
+ if(restoring)restoring.resume=false;
+ v.pause();controls()
+}
+function toggle(){
+ if(!plan)return;
+ if(restoring?.resume??!v.paused){pausePreview();return}
+ if(!retry.hidden){retries=0;retryMedia(true);return}
+ if(restoring){restoring.resume=true;controls();return}
+ v.play().catch(controls)
+}
+function step(d){if(!plan)return;pausePreview();seek((Math.floor(position()*plan.fps+.0001)+d+.01)/plan.fps)}
 play.onclick=toggle;v.onclick=toggle;v.onplay=()=>{controls();loop()};v.onpause=()=>{controls();tick()};v.onseeked=tick;
 function loop(){tick();if(!v.paused)requestAnimationFrame(loop)}
 $('mute').onclick=()=>{v.muted=!v.muted;controls()};
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 const lanes=$('lanes');function scrub(e){if(!plan)return;const r=lanes.getBoundingClientRect();seek((e.clientX-r.left)/r.width*plan.frames/plan.fps)}
-lanes.onpointerdown=e=>{dragging=true;v.pause();lanes.setPointerCapture(e.pointerId);scrub(e)};
+lanes.onpointerdown=e=>{dragging=true;pausePreview();lanes.setPointerCapture(e.pointerId);scrub(e)};
 lanes.onpointermove=e=>{if(dragging)scrub(e)};lanes.onlostpointercapture=lanes.onpointercancel=()=>dragging=false;
-window.onkeydown=e=>{if(e.target.closest("#feedback, #noteRail")||e.target===picker||!plan||e.metaKey||e.altKey||e.ctrlKey)return;
+window.onkeydown=e=>{if(e.target.closest("#feedback, #noteRail")||e.target===picker||e.target===retry||!plan||e.metaKey||e.altKey||e.ctrlKey)return;
  if(e.code==='KeyM')notes.add();else if(e.code==='Space')toggle();else if(['ArrowLeft','ArrowRight'].includes(e.key))step(e.key==='ArrowLeft'?-1:1);
  else if(e.key==='ArrowDown'||e.key==='ArrowUp'){const cuts=plan.clips.map(x=>x.at/plan.fps);const t=v.currentTime;seek(e.key==='ArrowDown'?(cuts.find(x=>x>t+.001)??plan.frames/plan.fps):(cuts.reverse().find(x=>x<t-.001)??0))}
  else return;e.preventDefault()};
@@ -200,7 +254,7 @@ const notes = (()=>{
  dot.id='noteDot';dot.hidden=true;rail.id='noteRail';label.id='noteLabel'
  let active=false,file='',records=[],mark=null,selected=null,busy=false,railWidth=0
  const drafts=new Map()
- const pos=()=>Math.min(plan.frames-1,Math.floor(v.currentTime*plan.fps+.0001))
+ const pos=()=>Math.min(plan.frames-1,Math.floor(position()*plan.fps+.0001))
  const coords=p=>p?' · '+p.x+', '+p.y+' px':''
  const caption=n=>clock(n.frame)+' · F'+n.frame+coords(n.point)
  const describe=n=>(n.resolved?'✓ ':'')+caption(n)+'  '+n.text+(n.resolved&&n.resolution?' · '+n.resolution:'')
@@ -233,14 +287,14 @@ const notes = (()=>{
  }
  function pin(frame,point=null){
   if(!active||!v.readyState||busy)return
-  v.pause()
+  pausePreview()
   mark={frame,point,file};selected=null
   receipt.textContent=t.noteHint
   renderRail();update();input.focus({preventScroll:true});if(input.getBoundingClientRect().bottom>innerHeight)input.scrollIntoView({block:"nearest"})
  }
  function locate(n){
   if(busy)return
-  v.pause();seek((n.frame+.02)/plan.fps)
+  pausePreview();seek((n.frame+.02)/plan.fps)
   if(!input.value.trim())mark=null
   selected=n;renderRail();update()
  }
@@ -292,14 +346,14 @@ const notes = (()=>{
    if(!v.readyState)return
    const r=picture(),u=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height
    if(u<0||u>1||y<0||y>1)return
-   v.pause()
+   pausePreview()
    pin(pos(),{u,v:y,x:Math.min(plan.width-1,Math.floor(u*plan.width)),y:Math.min(plan.height-1,Math.floor(y*plan.height))})
   }
   rail.onpointerdown=e=>e.stopPropagation()
   rail.onclick=e=>{
    if(!v.readyState||busy||!railWidth)return
    const f=Math.max(0,Math.min(plan.frames-1,Math.floor((e.clientX-rail.getBoundingClientRect().left)*plan.frames/railWidth)))
-   v.pause();seek((f+.02)/plan.fps);pin(f)
+   pausePreview();seek((f+.02)/plan.fps);pin(f)
   }
   input.onfocus=()=>{if(!mark||(!input.value.trim()&&mark.frame!==pos()))pin(pos())}
   input.oninput=()=>{if(!mark)pin(pos());update()}

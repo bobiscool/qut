@@ -27,6 +27,33 @@ struct State {
     revision: u64,
 }
 type Shared = Arc<Mutex<State>>;
+// A paused browser can leave a large response unread past the socket timeout.
+// Finish open-ended ranges in small pieces. Explicit ranges and downloads stay intact.
+fn media_end(total: u64, range: Option<(u64, Option<u64>)>) -> Option<u64> {
+    let last = total.checked_sub(1)?;
+    let (start, end) = range.unwrap_or((0, Some(last)));
+    let end = end
+        .unwrap_or_else(|| start.saturating_add(2 * 1024 * 1024 - 1))
+        .min(last);
+    (start <= end).then_some(end)
+}
+
+#[test]
+fn studio_media_ranges() {
+    let size = 10_000_000;
+    assert_eq!(media_end(size, None), Some(size - 1));
+    assert_eq!(
+        media_end(size, Some((7, None))),
+        Some(7 + 2 * 1024 * 1024 - 1)
+    );
+    assert_eq!(media_end(size, Some((size - 2, None))), Some(size - 1));
+    assert_eq!(media_end(size, Some((1, Some(size - 2)))), Some(size - 2));
+    assert_eq!(media_end(size, Some((0, Some(1)))), Some(1));
+    assert_eq!(media_end(size, Some((20, Some(19)))), None);
+    assert_eq!(media_end(size, Some((u64::MAX, None))), None);
+    assert_eq!(media_end(0, None), None);
+}
+
 fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> {
     s.set_read_timeout(Some(Duration::from_secs(3)))?;
     s.set_write_timeout(Some(Duration::from_secs(8)))?;
@@ -120,14 +147,13 @@ fn respond(mut s: TcpStream, state: &Shared, root: &str) -> std::io::Result<()> 
             return s.write_all(b"HTTP/1.1 404 Not Found\r\nConnection: close\r\n\r\n");
         };
         let total = f.metadata()?.len();
-        let (start, hi) = range.unwrap_or((0, None));
-        let end = hi.unwrap_or(total - 1).min(total - 1);
-        if start > end {
+        let start = range.map_or(0, |r| r.0);
+        let Some(end) = media_end(total, range) else {
             return write!(
                 s,
                 "HTTP/1.1 416 Range Not Satisfiable\r\nContent-Range: bytes */{total}\r\n\r\n"
             );
-        }
+        };
         let status = if range.is_some() {
             format!("206 Partial Content\r\nContent-Range: bytes {start}-{end}/{total}")
         } else {

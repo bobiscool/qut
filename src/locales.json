@@ -32,7 +32,8 @@
     "sendNote": "Save note",
     "noteSaved": "Saved locally",
     "noteError": "Check notes file and retry",
-    "noteStale": "New preview. Select a frame again"
+    "noteStale": "New preview. Select a frame again",
+    "retry": "Retry preview"
   },
   "zh-Hans": {
     "name": "简体中文",
@@ -67,7 +68,8 @@
     "sendNote": "提交点评",
     "noteSaved": "已保存到本机",
     "noteError": "请检查点评文件后重试",
-    "noteStale": "预览已更新，请重新选帧"
+    "noteStale": "预览已更新，请重新选帧",
+    "retry": "重新加载画面"
   },
   "zh-Hant": {
     "name": "繁體中文",
@@ -102,7 +104,8 @@
     "sendNote": "送出點評",
     "noteSaved": "已儲存至本機",
     "noteError": "請檢查點評檔後重試",
-    "noteStale": "預覽已更新，請重新選幀"
+    "noteStale": "預覽已更新，請重新選幀",
+    "retry": "重新載入畫面"
   },
   "ja": {
     "name": "日本語",
@@ -137,7 +140,8 @@
     "sendNote": "保存",
     "noteSaved": "保存しました",
     "noteError": "ファイルを確認してください",
-    "noteStale": "更新されました。フレームを再選択"
+    "noteStale": "更新されました。フレームを再選択",
+    "retry": "プレビューを再読み込み"
   },
   "ko": {
     "name": "한국어",
@@ -172,7 +176,8 @@
     "sendNote": "저장",
     "noteSaved": "로컬 저장됨",
     "noteError": "메모 파일을 확인하세요",
-    "noteStale": "업데이트됨. 프레임을 다시 선택하세요"
+    "noteStale": "업데이트됨. 프레임을 다시 선택하세요",
+    "retry": "미리보기 다시 로드"
   },
   "es": {
     "name": "Español",
@@ -207,7 +212,8 @@
     "sendNote": "Guardar",
     "noteSaved": "Guardada localmente",
     "noteError": "Revisa el archivo de notas",
-    "noteStale": "Vista actualizada. Elige otro fotograma"
+    "noteStale": "Vista actualizada. Elige otro fotograma",
+    "retry": "Recargar vista previa"
   },
   "fr": {
     "name": "Français",
@@ -242,7 +248,8 @@
     "sendNote": "Enregistrer",
     "noteSaved": "Note enregistrée",
     "noteError": "Vérifiez le fichier de notes",
-    "noteStale": "Aperçu actualisé. Sélectionnez une image"
+    "noteStale": "Aperçu actualisé. Sélectionnez une image",
+    "retry": "Recharger l’aperçu"
   },
   "de": {
     "name": "Deutsch",
@@ -277,7 +284,8 @@
     "sendNote": "Speichern",
     "noteSaved": "Lokal gespeichert",
     "noteError": "Notizdatei prüfen",
-    "noteStale": "Neue Vorschau. Bild erneut wählen"
+    "noteStale": "Neue Vorschau. Bild erneut wählen",
+    "retry": "Vorschau neu laden"
   },
   "pt": {
     "name": "Português",
@@ -312,6 +320,7 @@
     "sendNote": "Salvar",
     "noteSaved": "Salva localmente",
     "noteError": "Verifique o arquivo de notas",
-    "noteStale": "Prévia atualizada. Selecione o quadro novamente"
+    "noteStale": "Prévia atualizada. Selecione o quadro novamente",
+    "retry": "Recarregar prévia"
   }
 }
